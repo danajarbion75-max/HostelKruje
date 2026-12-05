@@ -1,0 +1,4 @@
+Options -Indexes
+<FilesMatch "^(?![0-9a-f]{32}\.(?:jpg|png|webp)$)">
+    Require all denied
+</FilesMatch>

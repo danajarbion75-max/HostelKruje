@@ -1,0 +1,11 @@
+{
+  "devDependencies": {
+    "@tailwindcss/cli": "^4.1.18",
+    "tailwindcss": "^4.1.18"
+  },
+  "name": "hostelkruje",
+  "private": true,
+  "scripts": {
+    "build:css": "tailwindcss -i assets/site.input.css -o assets/site.css --minify"
+  }
+}
