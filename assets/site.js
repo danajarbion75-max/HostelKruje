@@ -17,6 +17,15 @@ if (menu && nav) {
     });
 }
 
+for (const link of document.querySelectorAll('[data-reveal]')) {
+    link.addEventListener('click', () => {
+        const details = document.getElementById(link.hash.slice(1));
+        if (details instanceof HTMLDetailsElement) details.open = true;
+    });
+}
+const linkedDetails = document.getElementById(location.hash.slice(1));
+if (linkedDetails instanceof HTMLDetailsElement) linkedDetails.open = true;
+
 const gallery = document.querySelector('.gallery-grid');
 const controls = document.querySelector('.gallery-controls');
 if (gallery && controls) {
@@ -29,7 +38,7 @@ if (gallery && controls) {
     };
     for (const button of buttons) {
         button.addEventListener('click', () => {
-            const step = gallery.firstElementChild.getBoundingClientRect().width + 12;
+            const step = gallery.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(gallery).columnGap);
             const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
             gallery.scrollBy({ left: Number(button.dataset.gallery) * step, behavior });
         });
@@ -39,14 +48,20 @@ if (gallery && controls) {
     updateControls();
 }
 
-const checkIn = document.querySelector('.public-body input[name="check_in"]');
-const checkOut = document.querySelector('.public-body input[name="check_out"]');
-if (checkIn && checkOut) {
-    checkIn.addEventListener('change', () => {
+for (const form of document.querySelectorAll('.public-body form')) {
+    const checkIn = form.querySelector('input[name="check_in"]');
+    const checkOut = form.querySelector('input[name="check_out"]');
+    if (!checkIn || !checkOut) continue;
+    const initialMinimum = checkOut.min;
+    const updateMinimum = (clearInvalid = false) => {
+        checkOut.min = initialMinimum;
         if (!checkIn.value) return;
         const next = new Date(checkIn.value + 'T00:00:00Z');
         next.setUTCDate(next.getUTCDate() + 1);
-        checkOut.min = next.toISOString().slice(0, 10);
-        if (checkOut.value && checkOut.value < checkOut.min) checkOut.value = '';
-    });
+        const minimum = next.toISOString().slice(0, 10);
+        checkOut.min = minimum > initialMinimum ? minimum : initialMinimum;
+        if (clearInvalid && checkOut.value && checkOut.value < checkOut.min) checkOut.value = '';
+    };
+    checkIn.addEventListener('change', () => updateMinimum(true));
+    updateMinimum();
 }

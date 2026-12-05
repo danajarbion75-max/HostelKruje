@@ -4,6 +4,8 @@ declare(strict_types=1);
 function iconPaths(): array
 {
     return [
+        'calendar' => 'M4 5h16v16H4zm0 5h16M8 3v4m8-4v4',
+        'guest' => 'M4 21v-2a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v2M12 10a4 4 0 1 0 0-8 4 4 0 0 0 0 8z',
         'left' => 'm15 5-7 7 7 7',
         'right' => 'm9 5 7 7-7 7',
         'bed' => 'M3 18V7m18 11V9m0 5H3m4 0v-4h6v4m2-4h3a3 3 0 0 1 3 3',
@@ -33,7 +35,7 @@ function icon(string $name): string
 
 function logo(): void
 {
-    ?><a class="brand" href="/" aria-label="Hostel Krujë home"><img src="/assets/logo.svg" width="44" height="44" alt=""><span>Hostel <span>Krujë</span></span></a><?php
+    ?><a class="public-brand" href="/" aria-label="Hostel Krujë home"><img src="/assets/public-castle.svg" width="116" height="36" alt=""><span>Hostel Krujë</span></a><?php
 }
 
 function head(string $title, string $description = '', bool $admin = false): void
@@ -45,7 +47,7 @@ function head(string $title, string $description = '', bool $admin = false): voi
 <meta name="viewport" content="width=device-width, initial-scale=1">
 <title><?= e($title) ?> · Hostel Krujë</title>
 <meta name="description" content="<?= e($description) ?>">
-<link rel="icon" type="image/svg+xml" href="/assets/logo.svg">
+<link rel="icon" type="image/svg+xml" href="<?= $admin ? '/assets/logo.svg' : '/assets/public-castle.svg' ?>">
 <link rel="stylesheet" href="/assets/site.css">
 <script src="/assets/site.js" defer></script>
 </head>
@@ -60,8 +62,8 @@ function publicHeader(bool $home = false): void
         <?php logo(); ?>
         <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="public-nav" aria-label="Toggle navigation"><?= icon('menu') ?></button>
         <nav id="public-nav" aria-label="Main navigation">
-            <a href="/" <?= $home ? 'aria-current="page"' : '' ?>>Home</a><a href="/#rooms">Rooms</a><a href="/#amenities">Amenities</a><a href="/#explore">Explore Krujë</a><a href="/#reviews">Reviews</a><a href="/#contact">Contact</a>
-            <a class="button button-gold" href="/booking">Book Now <?= icon('arrow') ?></a>
+            <a href="/#rooms">Stay</a><a href="/#amenities">Experience</a><a href="/#explore">Krujë</a><a href="/#about">About</a>
+            <a class="button button-olive" href="/booking">Book your stay <?= icon('arrow') ?></a>
         </nav>
     </div></header><?php
 }
@@ -91,16 +93,17 @@ function contacts(array $s): void
 function footer(array $s, bool $closing = false): void
 {
     ?><footer class="site-footer">
-    <?php if ($closing): ?><div class="shell closing">
-        <img class="closing-mark" src="/assets/logo.svg" width="168" height="84" alt=""><div><h2><?= e($s['closing_title']) ?></h2><p><?= e($s['closing_text']) ?></p></div>
-        <a class="button button-gold" href="/booking">Book Now <?= icon('arrow') ?></a>
-    </div><?php endif; ?>
-    <div class="shell footer-grid">
-        <div><?php logo(); ?><p><?= e($s['footer_text']) ?></p></div>
-        <div><h2>Explore</h2><a href="/#rooms">Rooms</a><a href="/#explore">Explore Krujë</a><a href="/booking">Booking request</a></div>
-        <div><h2>Get in touch</h2><?php contacts($s); external($s['instagram'], 'Instagram'); external($s['facebook'], 'Facebook'); ?></div>
+    <div class="shell footer-main">
+        <img class="footer-mountains" src="/assets/ridgeline.svg" width="320" height="105" alt="">
+        <div class="footer-copy">
+            <h2><?= e($s['closing_title']) ?></h2><p><?= e($s['closing_text']) ?></p>
+            <?php if ($closing): ?><a class="button footer-book" href="/booking">Book your stay <?= icon('arrow') ?></a><?php endif; ?>
+        </div>
+        <div class="footer-contact">
+            <?php contacts($s); external($s['instagram'], 'Instagram'); external($s['facebook'], 'Facebook'); ?>
+        </div>
     </div>
-    <div class="shell footer-bottom"><span>© <?= date('Y') ?> Hostel Krujë</span><div><a href="/privacy-policy">Privacy Policy</a><a href="/booking-policy">Booking Policy</a></div></div>
+    <div class="shell footer-bottom"><p><?= e($s['footer_text']) ?></p><nav aria-label="Footer navigation"><a href="/#reviews">Reviews</a><a href="/privacy-policy">Privacy Policy</a><a href="/booking-policy">Booking Policy</a></nav></div>
     </footer></body></html><?php
 }
 

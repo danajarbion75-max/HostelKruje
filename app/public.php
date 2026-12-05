@@ -6,77 +6,156 @@ $rooms = config() ? query('SELECT r.*, i.path, i.alt FROM rooms r LEFT JOIN room
     ON i.id = (SELECT id FROM room_images WHERE room_id = r.id ORDER BY is_cover DESC,id LIMIT 1) WHERE r.active = 1 ORDER BY r.id')->fetchAll() : [];
 
 if ($path === '/') {
-    head('Mountain views and a warm welcome', 'Stay at Hostel Krujë in historic Krujë, Albania. Explore our dorms and private rooms, then request your stay.');
+    $largestParty = max([1, ...array_column($rooms, 'capacity')]);
+    head('Stay in historic Krujë', 'A friendly hostel in Krujë, Albania. Explore our rooms and shared spaces, then request your stay.');
     publicHeader(true); ?>
-    <main id="main">
+    <main id="main" class="home-page">
         <section class="hero">
             <?php photo($s['hero_photo'], $s['hero_alt'], 'hero-image', true); ?>
-            <div class="shell hero-shell"><div class="hero-content">
-                <span class="hero-location"><?= e($s['hero_eyebrow']) ?></span>
-                <h1><?= e($s['hero_title']) ?></h1>
-                <p><?= e($s['hero_text']) ?></p>
-                <ul class="highlights"><?php foreach (array_slice(preg_split('/\R/', $s['hero_highlights'], -1, PREG_SPLIT_NO_EMPTY), 0, 3) as $index => $highlight): [$title, $detail] = array_pad(explode('|', $highlight, 2), 2, ''); ?>
-                    <li><?= icon(['pin','sofa','wifi'][$index]) ?><span><strong><?= e($title) ?></strong><?= e($detail) ?></span></li>
-                <?php endforeach; ?></ul>
-                <a class="button button-gold" href="/booking">Book Your Stay <?= icon('arrow') ?></a>
-            </div></div>
+            <div class="shell hero-shell">
+                <div class="hero-content">
+                    <?php if ($s['hero_eyebrow'] !== ''): ?><p class="eyebrow"><?= e($s['hero_eyebrow']) ?></p><?php endif; ?>
+                    <h1><?= e($s['hero_title']) ?></h1>
+                    <p class="hero-intro"><?= e($s['hero_text']) ?></p>
+                    <?php if ($s['hero_highlights'] !== ''): ?>
+                        <ul class="highlights">
+                            <?php foreach (array_slice(preg_split('/\R/', $s['hero_highlights'], -1, PREG_SPLIT_NO_EMPTY), 0, 3) as $index => $highlight):
+                                [$title, $detail] = array_pad(explode('|', $highlight, 2), 2, ''); ?>
+                                <li><?= icon(['pin', 'people', 'wifi'][$index]) ?><span><strong><?= e($title) ?></strong><?= e($detail) ?></span></li>
+                            <?php endforeach; ?>
+                        </ul>
+                    <?php endif; ?>
+                </div>
+                <form class="stay-search" action="/booking" method="get" aria-label="Plan your stay">
+                    <label><?= icon('calendar') ?><span>Check-in<input type="date" name="check_in" min="<?= date('Y-m-d') ?>" required></span></label>
+                    <label><?= icon('calendar') ?><span>Check-out<input type="date" name="check_out" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required></span></label>
+                    <label><?= icon('guest') ?><span>Guests<select name="guests">
+                        <?php for ($guests = 1; $guests <= $largestParty; $guests++): ?>
+                            <option value="<?= $guests ?>"><?= $guests ?> <?= $guests === 1 ? 'guest' : 'guests' ?></option>
+                        <?php endfor; ?>
+                    </select></span></label>
+                    <button class="button button-olive">Check availability <?= icon('arrow') ?></button>
+                </form>
+            </div>
         </section>
-        <section class="shell section" id="rooms">
-            <div class="section-heading rooms-heading"><div><p class="eyebrow">Our accommodation</p><h2><?= e($s['rooms_title']) ?></h2></div><p><?= e($s['rooms_text']) ?></p></div>
-            <div class="room-grid">
-                <?php foreach (roomTypes() as $type => $label):
-                    $matching = array_values(array_filter($rooms, static fn ($room) => $room['type'] === $type));
-                    $room = $matching[0] ?? null;
-                    if (!$room) { continue; }
-                    $tag = ['female' => 'Women only', 'male' => 'Men only', 'private' => 'Private room'][$type];
-                    ?>
-                    <article class="room-card">
-                        <?php photo($room['path'] ?? '', $room['alt'] ?? '', 'room-image'); ?>
-                        <div class="room-copy"><?= icon($type === 'private' ? 'bed' : 'people') ?><div><h3><?= e($type === 'private' ? $label : $room['name']) ?></h3><p><?= e($tag) ?> · <?= e($room['description']) ?></p>
-                            <a class="text-link" href="/booking?room=<?= e($type) ?>">Request a stay <?= icon('arrow') ?></a></div>
-                            <?php $rates = array_column($matching, 'nightly_rate');
-                            if (!in_array(null, $rates, true) && $rates): ?><span class="room-rate">from <strong>€<?= e(number_format((float) min($rates), 2)) ?></strong> / night</span><?php endif; ?>
-                        </div>
+
+        <section id="rooms" class="story-band">
+            <div class="shell story">
+                <div class="story-copy">
+                    <p class="eyebrow">Stay with us</p>
+                    <h2><?= e($s['rooms_title']) ?></h2>
+                    <p><?= e($s['rooms_text']) ?></p>
+                    <?php if ($rooms): ?><a href="#room-options" class="button button-outline" data-reveal>Our rooms <?= icon('arrow') ?></a>
+                    <?php else: ?><a href="/booking" class="button button-outline">Book your stay <?= icon('arrow') ?></a><?php endif; ?>
+                </div>
+                <?php photo($s['rooms_photo'], $s['rooms_alt'], 'story-image'); ?>
+            </div>
+            <?php if ($rooms): ?><details id="room-options" class="shell story-details">
+                <summary>Room options</summary>
+                <div class="room-grid">
+                    <?php foreach (roomTypes() as $type => $label):
+                        $matching = array_values(array_filter($rooms, static fn ($room) => $room['type'] === $type));
+                        $room = $matching[0] ?? null;
+                        if (!$room) { continue; }
+                        $tag = ['female' => 'Women only', 'male' => 'Men only', 'private' => 'Private room'][$type]; ?>
+                        <article class="room-card">
+                            <?php photo($room['path'] ?? '', $room['alt'] ?? '', 'room-image'); ?>
+                            <div class="room-copy">
+                                <h3><?= e($type === 'private' ? $label : $room['name']) ?></h3>
+                                <p><?= e($tag) ?> · <?= e($room['description']) ?></p>
+                                <?php $rates = array_column($matching, 'nightly_rate');
+                                if (!in_array(null, $rates, true) && $rates): ?>
+                                    <p class="room-rate">From <strong>€<?= e(number_format((float) min($rates), 2)) ?></strong> / night</p>
+                                <?php endif; ?>
+                                <a class="text-link" href="/booking?room=<?= e($type) ?>">Request a stay <?= icon('arrow') ?></a>
+                            </div>
+                        </article>
+                    <?php endforeach; ?>
+                </div>
+            </details><?php endif; ?>
+        </section>
+
+        <?php
+        $amenities = config() ? query('SELECT icon,name FROM amenities WHERE visible = 1 ORDER BY sort_order,id')->fetchAll() : [];
+        $featured = [];
+        foreach (['wifi', 'sofa', 'kitchen'] as $feature) {
+            foreach ($amenities as $amenity) {
+                if ($amenity['icon'] === $feature) {
+                    $featured[] = $amenity;
+                    break;
+                }
+            }
+        } ?>
+        <section id="amenities" class="story-band story-shaded">
+            <div class="shell story story-reverse">
+                <div class="story-copy">
+                    <p class="eyebrow">Shared spaces</p>
+                    <h2><?= e($s['amenities_title']) ?></h2>
+                    <p><?= e($s['amenities_text']) ?></p>
+                    <?php if ($featured): ?><ul class="amenities-featured">
+                        <?php foreach ($featured as $item): ?><li><?= icon($item['icon']) ?><?= e($item['name']) ?></li><?php endforeach; ?>
+                    </ul><?php endif; ?>
+                </div>
+                <?php photo($s['amenities_photo'], $s['amenities_alt'], 'story-image'); ?>
+            </div>
+            <?php if ($amenities): ?><details class="shell story-details">
+                <summary>All amenities</summary>
+                <ul class="amenities-grid">
+                    <?php foreach ($amenities as $item): ?><li><?= icon($item['icon']) ?><?= e($item['name']) ?></li><?php endforeach; ?>
+                </ul>
+            </details><?php endif; ?>
+        </section>
+
+        <section id="explore" class="story-band">
+            <div class="shell story story-explore">
+                <div class="story-copy">
+                    <p class="eyebrow">Experience Krujë</p>
+                    <h2><?= e($s['explore_title']) ?></h2>
+                    <p><?= e($s['explore_text']) ?></p>
+                    <a class="button button-outline" href="#explore-places" data-reveal>Things to do in Krujë <?= icon('arrow') ?></a>
+                </div>
+                <?php photo($s['bovilla_photo'], $s['bovilla_alt'], 'story-image'); ?>
+            </div>
+            <details id="explore-places" class="shell story-details">
+                <summary>Local highlights</summary>
+                <div class="explore-grid"><?php foreach (['castle', 'bovilla'] as $place): ?>
+                    <article class="explore-card">
+                        <?php if ($place === 'castle'): photo($s['castle_photo'], $s['castle_alt']); endif; ?>
+                        <div class="explore-copy"><h3><?= icon('pin') ?><?= e($s[$place . '_title']) ?></h3><p><?= e($s[$place . '_text']) ?></p></div>
                     </article>
-                <?php endforeach; ?>
+                <?php endforeach; ?></div>
+            </details>
+        </section>
+
+        <section class="shell section gallery-section" id="about">
+            <div class="gallery-heading">
+                <div class="section-heading"><h2><?= e($s['gallery_title']) ?></h2><p><?= e($s['gallery_text']) ?></p></div>
+                <div class="gallery-controls" hidden><button type="button" data-gallery="-1" aria-label="Previous photo"><?= icon('left') ?></button><button type="button" data-gallery="1" aria-label="Next photo"><?= icon('right') ?></button></div>
+            </div>
+            <div class="gallery-grid" tabindex="0" aria-label="Hostel photos">
+                <?php foreach ([5, 2, 4, 6, 3, 1] as $i): photo($s['gallery_' . $i], $s['gallery_alt_' . $i]); endforeach; ?>
             </div>
         </section>
-        <section id="amenities" class="shell section amenities-band">
-            <div class="amenities-layout">
-                <div class="section-heading"><p class="eyebrow">Facilities &amp; amenities</p><h2><?= e($s['amenities_title']) ?></h2><p><?= e($s['amenities_text']) ?></p></div>
-                <ul class="amenities-grid"><?php foreach (config() ? query('SELECT icon,name FROM amenities WHERE visible = 1 ORDER BY sort_order,id')->fetchAll() : [] as $item): ?>
-                    <li><span><?= icon($item['icon']) ?></span><?= e($item['name']) ?></li>
-                <?php endforeach; ?></ul>
-            </div>
-        </section>
-        <section id="explore" class="shell section explore-layout">
-            <div class="section-heading"><p class="eyebrow">Explore Krujë</p><h2><?= e($s['explore_title']) ?></h2><p><?= e($s['explore_text']) ?></p><a class="button button-soft" href="#explore-places">Explore Krujë <?= icon('arrow') ?></a></div>
-            <div class="explore-grid" id="explore-places"><?php foreach (['castle', 'bovilla'] as $place): ?>
-                <article class="explore-card">
-                    <?php photo($s[$place . '_photo'], $s[$place . '_alt']); ?>
-                    <div class="explore-copy"><h3><?= icon('pin') ?><?= e($s[$place . '_title']) ?></h3><p><?= e($s[$place . '_text']) ?></p></div>
-                </article>
-            <?php endforeach; ?></div>
-        </section>
-        <section class="shell section gallery-section">
-            <div class="gallery-heading"><div class="section-heading"><h2><?= e($s['gallery_title']) ?></h2><p><?= e($s['gallery_text']) ?></p></div>
-            <div class="gallery-controls" hidden><button type="button" data-gallery="-1" aria-label="Previous photo"><?= icon('left') ?></button><button type="button" data-gallery="1" aria-label="Next photo"><?= icon('right') ?></button></div></div>
-            <div class="gallery-grid" tabindex="0" aria-label="Hostel photos"><?php for ($i = 1; $i <= 6; $i++): photo($s['gallery_' . $i], $s['gallery_alt_' . $i]); endfor; ?></div>
-        </section>
+
         <div class="shell section trust-grid">
             <section class="trust-card" id="reviews">
-                <h2><span class="trust-icon"><?= icon('star') ?></span> Google Reviews</h2>
+                <h2><?= icon('star') ?> Google Reviews</h2>
                 <?php if ($s['review_rating'] !== ''): ?><p class="rating"><strong><?= e($s['review_rating']) ?>/5</strong><?php if ($s['review_count'] !== ''): ?> · <?= e($s['review_count']) ?> reviews<?php endif; ?></p>
                 <?php elseif ($s['review_count'] !== ''): ?><p><?= e($s['review_count']) ?> reviews</p><?php endif; ?>
-                <?php if ($s['review_text'] === ''): ?><p>See what recent guests share about staying at Hostel Krujë.</p><?php endif; ?>
                 <?php foreach (array_slice(preg_split('/\R/', $s['review_text'], -1, PREG_SPLIT_NO_EMPTY), 0, 3) as $review): ?><blockquote><?= e($review) ?></blockquote><?php endforeach; ?>
                 <?php external($s['review_url'], 'Read reviews on Google', 'text-link'); ?>
             </section>
-            <?php if (mapEmbed($s['embed_url'])): ?><iframe class="map-frame" title="Hostel Krujë on Google Maps" src="<?= e($s['embed_url']) ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
-            <?php else: ?><div class="map-card"><a href="<?= e(httpsUrl($s['maps_url']) ? $s['maps_url'] : '#contact') ?>" aria-label="Hostel Krujë map and directions"><?= icon('pin') ?>Hostel Krujë</a></div><?php endif; ?>
-            <section class="contact-card" id="contact">
-                <h2>Find Us in Krujë</h2><div class="contact-list"><?php contacts($s); ?></div>
-                <?php external($s['maps_url'], 'Open Google Maps', 'button button-outline'); ?>
+            <section class="location-card" id="contact">
+                <?php if (mapEmbed($s['embed_url'])): ?>
+                    <iframe class="map-frame" title="Hostel Krujë on Google Maps" src="<?= e($s['embed_url']) ?>" loading="lazy" referrerpolicy="no-referrer"></iframe>
+                <?php else: ?>
+                    <div class="map-card"><a href="<?= e(httpsUrl($s['maps_url']) ? $s['maps_url'] : '#contact') ?>" aria-label="Hostel Krujë map and directions"><?= icon('pin') ?>Hostel Krujë</a></div>
+                <?php endif; ?>
+                <div class="contact-card">
+                    <h2>Find us in Krujë</h2>
+                    <div class="contact-list"><?php contacts($s); ?></div>
+                    <?php external($s['maps_url'], 'Open Google Maps', 'button button-outline'); ?>
+                </div>
             </section>
         </div>
     </main>
@@ -120,6 +199,11 @@ if ($path === '/booking') {
             $options['room-' . $room['id']] = $room['name'];
         }
     }
+    $arrival = input('check_in') ?: input('check_in', $_GET);
+    $departure = input('check_out') ?: input('check_out', $_GET);
+    $guestCount = input('guests') ?: input('guests', $_GET);
+    $arrival = dateValid($arrival) ? $arrival : '';
+    $departure = dateValid($departure) ? $departure : '';
     head('Request a stay', 'Request a dorm bed or private room at Hostel Krujë. Pay cash at the hostel after manual confirmation.');
     publicHeader(); ?>
     <main id="main" class="shell inner-page">
@@ -131,10 +215,10 @@ if ($path === '/booking') {
                 <form method="post" class="form-stack">
                     <?= csrf() ?>
                     <div class="grid gap-4 sm:grid-cols-2"><?php
-                        field('Check-in', 'check_in', input('check_in'), 'date', 'required min="' . date('Y-m-d') . '"');
-                        field('Check-out', 'check_out', input('check_out'), 'date', 'required min="' . date('Y-m-d', strtotime('+1 day')) . '"');
+                        field('Check-in', 'check_in', $arrival, 'date', 'required min="' . date('Y-m-d') . '"');
+                        field('Check-out', 'check_out', $departure, 'date', 'required min="' . date('Y-m-d', strtotime('+1 day')) . '"');
                         selectField('Accommodation', 'accommodation', $options, input('accommodation') ?: input('room', $_GET));
-                        field('Guests', 'guests', input('guests') ?: '1', 'number', 'required min="1" max="100"');
+                        field('Guests', 'guests', (string) (positive($guestCount) ?: 1), 'number', 'required min="1" max="100"');
                         field('Full name', 'full_name', input('full_name'), 'text', 'required maxlength="120" autocomplete="name"');
                         field('Phone / WhatsApp', 'phone', input('phone'), 'tel', 'required maxlength="40" autocomplete="tel"');
                     ?></div>
