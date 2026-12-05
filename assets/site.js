@@ -17,35 +17,64 @@ if (menu && nav) {
     });
 }
 
-for (const link of document.querySelectorAll('[data-reveal]')) {
-    link.addEventListener('click', () => {
-        const details = document.getElementById(link.hash.slice(1));
-        if (details instanceof HTMLDetailsElement) details.open = true;
-    });
-}
-const linkedDetails = document.getElementById(location.hash.slice(1));
-if (linkedDetails instanceof HTMLDetailsElement) linkedDetails.open = true;
-
-const gallery = document.querySelector('.gallery-grid');
-const controls = document.querySelector('.gallery-controls');
-if (gallery && controls) {
-    const buttons = [...controls.querySelectorAll('button')];
-    const updateControls = () => {
-        const maximum = gallery.scrollWidth - gallery.clientWidth;
-        controls.hidden = maximum <= 1;
-        buttons[0].disabled = gallery.scrollLeft <= 1;
-        buttons[1].disabled = gallery.scrollLeft >= maximum - 1;
-    };
-    for (const button of buttons) {
-        button.addEventListener('click', () => {
-            const step = gallery.firstElementChild.getBoundingClientRect().width + parseFloat(getComputedStyle(gallery).columnGap);
-            const behavior = matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth';
-            gallery.scrollBy({ left: Number(button.dataset.gallery) * step, behavior });
+const carousel = document.querySelector('[data-carousel]');
+const carouselControls = carousel?.querySelector('[data-carousel-controls]');
+if (carouselControls) {
+    const slides = [...carousel.querySelectorAll('[data-slide]')];
+    const choices = [...carouselControls.querySelectorAll('[data-slide-to]')];
+    let current = 0;
+    function showSlide(index) {
+        current = (index + slides.length) % slides.length;
+        slides.forEach((slide, position) => {
+            const active = position === current;
+            slide.classList.toggle('is-active', active);
+            slide.setAttribute('aria-hidden', String(!active));
+            choices[position].setAttribute('aria-pressed', String(active));
         });
     }
-    gallery.addEventListener('scroll', updateControls, { passive: true });
-    new ResizeObserver(updateControls).observe(gallery);
-    updateControls();
+    for (const button of choices) {
+        button.addEventListener('click', () => showSlide(Number(button.dataset.slideTo)));
+    }
+    for (const button of carouselControls.querySelectorAll('[data-step]')) {
+        button.addEventListener('click', () => showSlide(current + Number(button.dataset.step)));
+    }
+    carouselControls.hidden = false;
+}
+
+const gallery = [...document.querySelectorAll('[data-gallery-item]')];
+const galleryDialog = document.querySelector('.gallery-dialog');
+if (galleryDialog && typeof galleryDialog.showModal === 'function') {
+    const image = galleryDialog.querySelector('img');
+    const caption = galleryDialog.querySelector('figcaption');
+    let current = 0;
+    let opener;
+    function showPhoto(index) {
+        current = (index + gallery.length) % gallery.length;
+        const thumbnail = gallery[current].querySelector('img');
+        image.src = gallery[current].href;
+        image.alt = thumbnail.alt;
+        caption.textContent = thumbnail.alt;
+    }
+    for (const [index, link] of gallery.entries()) {
+        link.addEventListener('click', (event) => {
+            if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
+            event.preventDefault();
+            opener = link;
+            showPhoto(index);
+            galleryDialog.showModal();
+        });
+    }
+    for (const button of galleryDialog.querySelectorAll('[data-gallery-step]')) {
+        button.hidden = gallery.length < 2;
+        button.addEventListener('click', () => showPhoto(current + Number(button.dataset.galleryStep)));
+    }
+    galleryDialog.addEventListener('keydown', (event) => {
+        if (event.key === 'ArrowLeft' || event.key === 'ArrowRight') {
+            event.preventDefault();
+            showPhoto(current + (event.key === 'ArrowLeft' ? -1 : 1));
+        }
+    });
+    galleryDialog.addEventListener('close', () => opener?.focus());
 }
 
 for (const form of document.querySelectorAll('.public-body form')) {

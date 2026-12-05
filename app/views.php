@@ -56,16 +56,29 @@ function head(string $title, string $description = '', bool $admin = false): voi
 <?php
 }
 
-function publicHeader(bool $home = false): void
+function publicLinks(): array
 {
-    ?><header class="public-header <?= $home ? 'home-header' : '' ?>"><div class="shell header-row">
-        <?php logo(); ?>
-        <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="public-nav" aria-label="Toggle navigation"><?= icon('menu') ?></button>
-        <nav id="public-nav" aria-label="Main navigation">
-            <a href="/#rooms">Stay</a><a href="/#amenities">Experience</a><a href="/#explore">Krujë</a><a href="/#about">About</a>
-            <a class="button button-olive" href="/booking">Book your stay <?= icon('arrow') ?></a>
-        </nav>
-    </div></header><?php
+    return ['/' => 'Home', '/#rooms' => 'Rooms', '/#facilities' => 'Facilities', '/#explore' => 'Explore Krujë',
+        '/#gallery' => 'Gallery', '/#reviews' => 'Reviews', '/#contact' => 'Contact'];
+}
+
+function publicHeader(array $s, bool $home = false): void
+{
+    ?><header class="public-header">
+        <?php if ($s['address'] !== '' || $s['phone'] !== '' || $s['contact_email'] !== '' || $s['whatsapp'] !== ''): ?>
+            <div class="contact-strip"><div class="shell"><?php contacts($s); ?></div></div>
+        <?php endif; ?>
+        <div class="shell header-row">
+            <?php logo(); ?>
+            <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="public-nav" aria-label="Toggle navigation"><?= icon('menu') ?></button>
+            <nav id="public-nav" aria-label="Main navigation">
+                <?php foreach (publicLinks() as $url => $label): ?>
+                    <a href="<?= e($url) ?>" <?= $home && $url === '/' ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+                <?php endforeach; ?>
+                <a class="button button-olive" href="/booking">Book Now <?= icon('arrow') ?></a>
+            </nav>
+        </div>
+    </header><?php
 }
 
 function photo(string $path, string $alt, string $class = '', bool $hero = false): void
@@ -84,26 +97,34 @@ function external(string $url, string $label, string $class = ''): void
 
 function contacts(array $s): void
 {
-    ?><p><?= e($s['address']) ?></p>
+    ?><?php if ($s['address'] !== ''): ?><p><?= e($s['address']) ?></p><?php endif; ?>
     <?php if ($s['phone'] !== ''): ?><a href="tel:<?= e(preg_replace('/[^+\d]/', '', $s['phone'])) ?>"><?= e($s['phone']) ?></a><?php endif; ?>
     <?php if ($s['contact_email'] !== ''): ?><a href="mailto:<?= e($s['contact_email']) ?>"><?= e($s['contact_email']) ?></a><?php endif; ?>
     <?php if ($s['whatsapp'] !== ''): external('https://wa.me/' . preg_replace('/\D/', '', $s['whatsapp']), 'WhatsApp'); endif;
 }
 
-function footer(array $s, bool $closing = false): void
+function footer(array $s): void
 {
     ?><footer class="site-footer">
-    <div class="shell footer-main">
-        <img class="footer-mountains" src="/assets/ridgeline.svg" width="320" height="105" alt="">
-        <div class="footer-copy">
-            <h2><?= e($s['closing_title']) ?></h2><p><?= e($s['closing_text']) ?></p>
-            <?php if ($closing): ?><a class="button footer-book" href="/booking">Book your stay <?= icon('arrow') ?></a><?php endif; ?>
+        <div class="shell footer-main">
+            <div class="footer-copy">
+                <?php logo(); ?><p><?= e($s['footer_text']) ?></p>
+                <a class="button button-accent" href="/booking">Book Your Stay <?= icon('arrow') ?></a>
+            </div>
+            <nav class="footer-nav" aria-label="Footer navigation">
+                <?php foreach (publicLinks() as $url => $label): ?><a href="<?= e($url) ?>"><?= e($label) ?></a><?php endforeach; ?>
+            </nav>
+            <div class="footer-contact">
+                <?php contacts($s);
+                external($s['maps_url'], 'Google Maps');
+                external($s['instagram'], 'Instagram');
+                external($s['facebook'], 'Facebook'); ?>
+            </div>
         </div>
-        <div class="footer-contact">
-            <?php contacts($s); external($s['instagram'], 'Instagram'); external($s['facebook'], 'Facebook'); ?>
+        <div class="shell footer-bottom">
+            <p>© <?= date('Y') ?> Hostel Krujë</p>
+            <nav aria-label="Policies"><a href="/privacy-policy">Privacy Policy</a><a href="/booking-policy">Booking Policy</a></nav>
         </div>
-    </div>
-    <div class="shell footer-bottom"><p><?= e($s['footer_text']) ?></p><nav aria-label="Footer navigation"><a href="/#reviews">Reviews</a><a href="/privacy-policy">Privacy Policy</a><a href="/booking-policy">Booking Policy</a></nav></div>
     </footer></body></html><?php
 }
 
