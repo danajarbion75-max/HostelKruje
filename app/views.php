@@ -35,7 +35,7 @@ function icon(string $name): string
 
 function logo(): void
 {
-    ?><a class="public-brand" href="/" aria-label="Hostel Krujë home"><img src="/assets/public-castle.svg" width="116" height="36" alt=""><span>Hostel Krujë</span></a><?php
+    ?><a class="public-brand" href="/" aria-label="Hostel Krujë home"><img src="/assets/public-castle.svg" width="126" height="52" alt=""><span>Hostel Krujë</span></a><?php
 }
 
 function head(string $title, string $description = '', bool $admin = false): void
@@ -64,19 +64,21 @@ function publicLinks(): array
 
 function publicHeader(array $s, bool $home = false): void
 {
-    ?><header class="public-header">
-        <?php if ($s['address'] !== '' || $s['phone'] !== '' || $s['contact_email'] !== '' || $s['whatsapp'] !== ''): ?>
+    $links = ['/#rooms' => 'Rooms', '/#hostel' => 'The hostel', '/#gallery' => 'Gallery',
+        '/#explore' => 'Explore Krujë', '/#contact' => 'Location'];
+    ?><header class="public-header<?= $home ? ' home-header' : '' ?>">
+        <?php if (!$home && ($s['address'] !== '' || $s['phone'] !== '' || $s['contact_email'] !== '' || $s['whatsapp'] !== '')): ?>
             <div class="contact-strip"><div class="shell"><?php contacts($s); ?></div></div>
         <?php endif; ?>
-        <div class="shell header-row">
+        <div class="header-row">
             <?php logo(); ?>
             <button type="button" class="menu-toggle" aria-expanded="false" aria-controls="public-nav" aria-label="Toggle navigation"><?= icon('menu') ?></button>
             <nav id="public-nav" aria-label="Main navigation">
-                <?php foreach (publicLinks() as $url => $label): ?>
-                    <a href="<?= e($url) ?>" <?= $home && $url === '/' ? 'aria-current="page"' : '' ?>><?= e($label) ?></a>
+                <?php foreach ($links as $url => $label): ?>
+                    <a href="<?= e($url) ?>"><?= e($label) ?></a>
                 <?php endforeach; ?>
-                <a class="button button-olive" href="/booking">Book Now <?= icon('arrow') ?></a>
             </nav>
+            <a class="button button-accent" href="/booking">Book a stay <?= icon('arrow') ?></a>
         </div>
     </header><?php
 }

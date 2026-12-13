@@ -4,9 +4,9 @@ declare(strict_types=1);
 function contentFields(): array
 {
     return [
-        'hero_eyebrow' => ['hero', 'Mbititulli', ''],
-        'hero_title' => ['hero', 'Titulli', 'Stay close to Krujë.'],
-        'hero_text' => ['hero', 'Teksti', 'A friendly hostel for slow mornings, castle walks and evenings on the terrace.'],
+        'hero_eyebrow' => ['hero', 'Mbititulli', 'Krujë, Albania'],
+        'hero_title' => ['hero', 'Titulli', 'Wake up in Krujë.'],
+        'hero_text' => ['hero', 'Teksti', 'Shared dorms, private rooms and rooftop sunsets.'],
         'hero_photo' => ['hero', 'Fotografia', 'img/optimized/terrace-sunset.webp', 'photo'],
         'hero_alt' => ['hero', 'Përshkrimi i fotografisë', 'Evening light over the hills from the hostel terrace'],
         'hero_highlights' => ['hero', 'Tri veçori, një për rresht', '', 'text'],
@@ -34,6 +34,9 @@ function contentFields(): array
         'bovilla_text' => ['explore', 'Teksti për Bovillën', 'A mountain escape with steep limestone ridges and turquoise water. Bring walking shoes and make time for the view.'],
         'bovilla_photo' => ['explore', 'Fotografia për Bovillën', 'img/optimized/bovilla.webp', 'photo'],
         'bovilla_alt' => ['explore', 'Përshkrimi i fotografisë së Bovillës', 'Turquoise Lake Bovilla surrounded by mountains'],
+        'life_title' => ['gallery', 'Titulli i fotove kryesore', 'Life at Hostel Krujë'],
+        'life_rooms' => ['gallery', 'Lidhja për dhomat', 'Our rooms'],
+        'life_bar' => ['gallery', 'Lidhja për barin', 'Rooftop bar'],
         'gallery_title' => ['gallery', 'Titulli', 'Photogallery'],
         'gallery_text' => ['gallery', 'Teksti', 'A few of the places you’ll get to know while you’re here.'],
         'gallery_1' => ['gallery', 'Fotografia 1', 'img/optimized/female-dorm.webp', 'photo'],

@@ -21,7 +21,7 @@ const carousel = document.querySelector('[data-carousel]');
 const carouselControls = carousel?.querySelector('[data-carousel-controls]');
 if (carouselControls) {
     const slides = [...carousel.querySelectorAll('[data-slide]')];
-    const choices = [...carouselControls.querySelectorAll('[data-slide-to]')];
+    const counter = carouselControls.querySelector('[data-current]');
     let current = 0;
     function showSlide(index) {
         current = (index + slides.length) % slides.length;
@@ -29,11 +29,8 @@ if (carouselControls) {
             const active = position === current;
             slide.classList.toggle('is-active', active);
             slide.setAttribute('aria-hidden', String(!active));
-            choices[position].setAttribute('aria-pressed', String(active));
         });
-    }
-    for (const button of choices) {
-        button.addEventListener('click', () => showSlide(Number(button.dataset.slideTo)));
+        counter.textContent = String(current + 1).padStart(2, '0');
     }
     for (const button of carouselControls.querySelectorAll('[data-step]')) {
         button.addEventListener('click', () => showSlide(current + Number(button.dataset.step)));
@@ -55,7 +52,9 @@ if (galleryDialog && typeof galleryDialog.showModal === 'function') {
         image.alt = thumbnail.alt;
         caption.textContent = thumbnail.alt;
     }
-    for (const [index, link] of gallery.entries()) {
+    for (const link of document.querySelectorAll('[data-gallery-item], .life-photos a[href="#rooftop"]')) {
+        const index = gallery.indexOf(link.hash === '#rooftop' ? document.querySelector('#rooftop') : link);
+        if (index < 0) continue;
         link.addEventListener('click', (event) => {
             if (event.ctrlKey || event.metaKey || event.shiftKey || event.altKey) return;
             event.preventDefault();

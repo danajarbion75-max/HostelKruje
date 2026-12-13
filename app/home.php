@@ -1,7 +1,8 @@
 <?php
 declare(strict_types=1);
 
-$largestParty = max([1, ...array_column($rooms, 'capacity')]);
+$largestParty = $rooms ? max(array_column($rooms, 'capacity')) : 2;
+$scriptSuffix = ' in Krujë.';
 $slides = array_values(array_filter([
     [$s['hero_photo'], $s['hero_alt']],
     [$s['hero_photo_2'], $s['hero_alt_2']],
@@ -10,17 +11,23 @@ $slides = array_values(array_filter([
 $gallery = [];
 foreach ([5, 1, 2, 4, 6, 3] as $index) {
     if ($s['gallery_' . $index] !== '') {
-        $gallery[] = [$s['gallery_' . $index], $s['gallery_alt_' . $index]];
+        $gallery[] = [$s['gallery_' . $index], $s['gallery_alt_' . $index], $index];
     }
 }
 if ($s['amenities_photo'] !== '' && !in_array($s['amenities_photo'], array_column($gallery, 0), true)) {
-    array_splice($gallery, 3, 0, [[$s['amenities_photo'], $s['amenities_alt']]]);
+    array_splice($gallery, 3, 0, [[$s['amenities_photo'], $s['amenities_alt'], 0]]);
 }
 $amenities = config() ? query('SELECT icon,name FROM amenities WHERE visible = 1 ORDER BY sort_order,id')->fetchAll() : [];
 $facilityNames = [
     'Air Conditioning' => 'Air Conditioning in Every Room',
     'Female Bathroom' => 'Female Shared Bathroom',
     'Male Bathroom' => 'Male Shared Bathroom',
+];
+
+$features = [
+    ['#rooms', $s['life_rooms'], $s['gallery_1'], $s['gallery_alt_1']],
+    ['#rooftop', $s['life_bar'], $s['gallery_6'], $s['gallery_alt_6']],
+    ['#explore', $s['explore_title'], $s['castle_photo'], $s['castle_alt']],
 ];
 
 head('Stay in historic Krujë', 'A friendly hostel in Krujë, Albania. Explore our rooms and shared spaces, then request your stay.');
@@ -33,11 +40,19 @@ publicHeader($s, true);
                 <?php photo($imagePath, $alt, 'hero-image', $index === 0); ?>
             </div>
         <?php endforeach; ?>
-        <div class="shell hero-shell"><div class="hero-content">
-            <?php if ($s['hero_eyebrow'] !== ''): ?><p class="eyebrow"><?= e($s['hero_eyebrow']) ?></p><?php endif; ?>
-            <h1 id="hero-heading"><?= e($s['hero_title']) ?></h1>
+        <div class="hero-shell"><div class="hero-content">
+            <?php if ($s['hero_eyebrow'] !== ''): ?>
+                <p class="eyebrow"><?= icon('pin') ?><?= e($s['hero_eyebrow']) ?></p>
+            <?php endif; ?>
+            <h1 id="hero-heading">
+                <?php if (str_ends_with($s['hero_title'], $scriptSuffix)): ?>
+                    <?= e(substr($s['hero_title'], 0, -strlen($scriptSuffix))) ?>
+                    <span class="hero-script"><span class="sr-only"><?= e(trim($scriptSuffix)) ?></span></span>
+                <?php else: ?>
+                    <?= e($s['hero_title']) ?>
+                <?php endif; ?>
+            </h1>
             <p class="hero-intro"><?= e($s['hero_text']) ?></p>
-            <a class="button button-accent" href="/booking">Book Your Stay <?= icon('arrow') ?></a>
             <?php if ($s['hero_highlights'] !== ''): ?>
                 <ul class="highlights">
                     <?php foreach (array_slice(preg_split('/\R/', $s['hero_highlights'], -1, PREG_SPLIT_NO_EMPTY), 0, 3) as $highlight):
@@ -47,34 +62,53 @@ publicHeader($s, true);
                 </ul>
             <?php endif; ?>
         </div></div>
-        <?php if (count($slides) > 1): ?><div class="shell hero-controls" data-carousel-controls hidden>
-            <div role="group" aria-label="Choose a hostel photo">
-                <?php foreach ($slides as $index => [,$alt]): ?>
-                    <button type="button" data-slide-to="<?= $index ?>" aria-label="<?= e($alt ?: 'Photo ' . ($index + 1)) ?>" aria-pressed="<?= $index === 0 ? 'true' : 'false' ?>"></button>
-                <?php endforeach; ?>
+        <?php if (count($slides) > 1): ?>
+            <div class="hero-controls" role="group" aria-label="Hero photo controls" data-carousel-controls hidden>
+                <button type="button" data-step="-1" aria-label="Previous hero photo"><?= icon('arrow') ?></button>
+                <span aria-live="polite" aria-atomic="true"><span data-current>01</span> / <?= sprintf('%02d', count($slides)) ?></span>
+                <button type="button" data-step="1" aria-label="Next hero photo"><?= icon('arrow') ?></button>
             </div>
-            <div role="group" aria-label="Hero photo controls">
-                <button type="button" data-step="-1" aria-label="Previous hero photo"><?= icon('left') ?></button>
-                <button type="button" data-step="1" aria-label="Next hero photo"><?= icon('right') ?></button>
-            </div>
-        </div><?php endif; ?>
+        <?php endif; ?>
     </section>
 
     <div class="booking-band">
-        <form class="shell stay-search" action="/booking" method="get" aria-label="Plan your stay">
-            <h2>Plan your stay</h2>
-            <label><?= icon('calendar') ?><span>Check-in<input type="date" name="check_in" min="<?= date('Y-m-d') ?>" required></span></label>
-            <label><?= icon('calendar') ?><span>Check-out<input type="date" name="check_out" min="<?= date('Y-m-d', strtotime('+1 day')) ?>" required></span></label>
+        <form class="stay-search" action="/booking" method="get" aria-label="Plan your stay">
+            <?php foreach (['check_in' => 'Check-in', 'check_out' => 'Check-out'] as $name => $label): ?>
+                <label>
+                    <?= icon('calendar') ?>
+                    <span><?= $label ?>
+                        <input type="date" name="<?= $name ?>" min="<?= date('Y-m-d', $name === 'check_in' ? time() : strtotime('+1 day')) ?>" required>
+                        <span class="date-prompt" aria-hidden="true">Select date</span>
+                    </span>
+                </label>
+            <?php endforeach; ?>
             <label><?= icon('guest') ?><span>Guests<select name="guests">
                 <?php for ($guests = 1; $guests <= $largestParty; $guests++): ?>
-                    <option value="<?= $guests ?>"><?= $guests ?> <?= $guests === 1 ? 'guest' : 'guests' ?></option>
+                    <option value="<?= $guests ?>"<?= $guests === 2 ? ' selected' : '' ?>><?= $guests ?> <?= $guests === 1 ? 'guest' : 'guests' ?></option>
                 <?php endfor; ?>
             </select></span></label>
-            <button class="button button-olive">Check Availability <?= icon('arrow') ?></button>
+            <button class="button" type="submit">Check availability <?= icon('arrow') ?></button>
         </form>
     </div>
 
-    <section class="shell section intro-section">
+    <section class="hostel-life" aria-labelledby="life-title">
+        <div class="life-heading">
+            <h2 id="life-title"><?= e($s['life_title']) ?></h2>
+            <img src="/assets/skyline.svg" width="679" height="97" alt="">
+            <a class="text-link" href="#gallery">View gallery <?= icon('arrow') ?></a>
+        </div>
+        <div class="life-photos">
+            <?php foreach ($features as [$target, $label, $imagePath, $alt]):
+                if ($imagePath === '' || $label === '') { continue; } ?>
+                <a href="<?= $target ?>">
+                    <?php photo($imagePath, $alt); ?>
+                    <span><?= e($label) ?> <?= icon('arrow') ?></span>
+                </a>
+            <?php endforeach; ?>
+        </div>
+    </section>
+
+    <section id="hostel" class="shell section intro-section">
         <div class="intro-photo"><?php photo($s['rooms_photo'], $s['rooms_alt']); ?></div>
         <div class="intro-copy">
             <h2><?= e($s['intro_title']) ?></h2>
@@ -168,8 +202,8 @@ publicHeader($s, true);
     <section class="shell section gallery-section" id="gallery">
         <div class="section-heading"><h2><?= e($s['gallery_title']) ?></h2><p><?= e($s['gallery_text']) ?></p></div>
         <div class="gallery-grid">
-            <?php foreach ($gallery as $index => [$imagePath, $alt]): ?>
-                <a href="<?= e(imageUrl($imagePath)) ?>" data-gallery-item <?= $alt === '' ? 'aria-label="Hostel photo ' . ($index + 1) . '"' : '' ?>>
+            <?php foreach ($gallery as $index => [$imagePath, $alt, $slot]): ?>
+                <a href="<?= e(imageUrl($imagePath)) ?>" data-gallery-item <?= $slot === 6 ? 'id="rooftop"' : '' ?> <?= $alt === '' ? 'aria-label="Hostel photo ' . ($index + 1) . '"' : '' ?>>
                     <?php photo($imagePath, $alt); ?>
                 </a>
             <?php endforeach; ?>
