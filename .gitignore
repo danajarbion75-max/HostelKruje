@@ -1,4 +1,0 @@
-/app/config.php
-/uploads/*
-!/uploads/.htaccess
-/node_modules/
