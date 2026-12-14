@@ -71,15 +71,17 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <a href="#rooms" class="pill primary">Find a room <?= $arrow ?></a>
             </div>
             <figure class="rooftop">
-                <img class="photo" src="/img/optimized/terrace.webp" width="800" height="533"
-                     alt="Tables on our covered rooftop terrace overlooking the hills at sunset" fetchpriority="high">
+                <div class="hero-photos">
+                    <img src="/img/optimized/terrace.webp" width="800" height="533" fetchpriority="high"
+                         alt="Tables on our covered rooftop terrace overlooking the hills at sunset">
+                    <img src="/img/optimized/female-dorm.webp" width="850" height="567" fetchpriority="low"
+                         alt="Bunks with privacy curtains in a sunny shared dorm" aria-hidden="true">
+                    <img src="/img/optimized/bar.webp" width="760" height="507" fetchpriority="low"
+                         alt="Freshly mixed drinks at the hostel bar" aria-hidden="true">
+                    <img src="/img/optimized/private-2.webp" width="850" height="567" fetchpriority="low"
+                         alt="A double bed with fresh towels in a private room" aria-hidden="true">
+                </div>
                 <?= $key ?>
-                <button type="button" class="motion-toggle" aria-label="Pause photo animation" hidden>
-                    <svg viewBox="0 0 20 20" aria-hidden="true">
-                        <path class="pause" d="M4 2h4v16H4zm8 0h4v16h-4z"/>
-                        <path class="play" d="M5 2 18 10 5 18Z"/>
-                    </svg>
-                </button>
             </figure>
         </div>
     </div>

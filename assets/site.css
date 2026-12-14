@@ -99,38 +99,25 @@ h1 span { display: inline-block; }
   padding: .78em 1.4em;
   font-size: clamp(1.125rem, 1.88cqw, 1.75rem);
 }
-.rooftop { position: relative; aspect-ratio: 1.16; }
-.rooftop .photo {
+.rooftop { position: relative; width: 100%; aspect-ratio: 1.16; }
+.hero-photos {
+  position: absolute;
+  inset: 0;
+  clip-path: url(#terrace-sun);
+}
+.hero-photos img {
+  position: absolute;
+  inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  object-position: 47% 50%;
-  clip-path: url(#terrace-sun);
+  z-index: 1;
 }
+.hero-photos img:first-child { object-position: 47% 50%; }
+.hero-photos img[aria-hidden] { z-index: 0; opacity: 0; }
 .rooftop .key { position: absolute; width: 20%; bottom: -5%; left: -13%; }
-.motion-toggle {
-  display: none;
-  position: absolute;
-  right: 0;
-  bottom: 0;
-  width: 44px;
-  height: 44px;
-  place-items: center;
-  border-radius: 50%;
-}
-.motion-toggle svg {
-  width: 32px;
-  height: 32px;
-  padding: 6px;
-  border: 1.5px solid;
-  border-radius: 50%;
-  fill: currentColor;
-}
-.motion-toggle:hover svg { background: var(--paper); }
-.motion-toggle .play, .hero-paused .motion-toggle .pause { display: none; }
-.hero-paused .motion-toggle .play { display: block; }
 
-/* Turn the scalloped edge around the stationary terrace photograph. */
+/* The frame turns independently of the photographs. */
 @keyframes terrace-turn {
   to { transform: rotate(1turn); }
 }
@@ -145,13 +132,16 @@ h1 span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
   h1 { animation: headline-in .48s cubic-bezier(.22, 1, .36, 1); }
   h1 span { animation: dot-hop .85s .28s ease-in-out; }
-  .motion-toggle { display: grid; }
+  .hero-photos { --fade: 1s; }
+  .hero-photos img { transition: opacity var(--fade) ease-in-out; }
+  /* Keep the previous photo opaque underneath until the new one has faded in. */
+  .hero-photos img[aria-hidden] { transition: opacity 0s var(--fade); }
   #terrace-sun path {
     transform-box: fill-box;
     transform-origin: center;
     animation: terrace-turn 84s linear infinite paused;
   }
-  body:not(.hero-paused) #terrace-sun.in-view path { animation-play-state: running; }
+  #terrace-sun.in-view path { animation-play-state: running; }
 }
 
 .perks {
@@ -440,7 +430,6 @@ form .primary:disabled { opacity: .7; cursor: progress; }
   .intro .pill { font-size: 1.2rem; }
   .rooftop { width: min(85cqw, 26rem); aspect-ratio: 1.2; }
   .rooftop .key { width: 20%; inset: auto -5% -7.5% auto; }
-  .motion-toggle { inset: auto auto -4% -4%; }
   .perks { width: 98%; font-size: clamp(.8125rem, 3.84cqw, 1.125rem); padding-block: 1em; }
   .perks li + li::before { width: .85em; height: .85em; }
 
