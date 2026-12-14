@@ -208,7 +208,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
         <div class="find">
             <div>
                 <h2>Find us.</h2>
-                <p>Rruga Kala, Krujë, Albania</p>
+                <p>Near BigMarket, Rruga Kryesore, <span>Krujë 1501, Albania</span></p>
                 <div class="links">
                     <a class="pill" href="<?= MAP_URL ?>" target="_blank" rel="noopener">Get directions <?= $arrow ?></a>
                     <a class="link" href="<?= MAP_URL ?>" target="_blank" rel="noopener">Google reviews <?= $arrow ?></a>

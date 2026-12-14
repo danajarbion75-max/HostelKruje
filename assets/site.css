@@ -310,7 +310,7 @@ details[open] summary::after { content: "−"; background: #ffe779; }
 details p { max-width: 35em; padding: 0 5% 1.3em 0; }
 
 /* Directions and illustrated map */
-#find { color: white; background: #e53914; padding-block: clamp(2rem, 3.8vw, 5rem); }
+#find { background: #ffedaa; padding-block: clamp(2rem, 3.8vw, 5rem); }
 .find {
   display: grid;
   grid-template-columns: 1fr 42%;
@@ -328,6 +328,7 @@ details p { max-width: 35em; padding: 0 5% 1.3em 0; }
   -webkit-text-stroke: 0;
 }
 .find p { margin-top: .8em; font-size: clamp(1.1rem, 1.6vw, 2rem); }
+.find p span { display: inline-block; }
 .links { display: flex; align-items: center; flex-wrap: wrap; gap: 1rem 1.5rem; margin-top: 1.6rem; }
 .links a {
   display: inline-flex;
@@ -339,7 +340,7 @@ details p { max-width: 35em; padding: 0 5% 1.3em 0; }
   line-height: 1.15;
   letter-spacing: -.025em;
 }
-.links .pill { color: #191329; background: white; border: 0; padding: .8em 1.5em; }
+.links .pill { color: white; background: var(--ink); border-color: var(--ink); padding: .8em 1.5em; }
 .links .link { padding-block: .45em; text-underline-offset: .28em; }
 .links .arrow { width: 1em; height: 1em; stroke-linejoin: round; stroke-linecap: round; }
 .map { display: block; background: #e6dfff; border-radius: 2rem; overflow: hidden; }
@@ -412,7 +413,8 @@ form .primary:disabled { opacity: .7; cursor: progress; }
 .email { display: inline-block; margin-block: 1em 1.3em; }
 .fallback { margin-top: .5rem; font-weight: 700; overflow-wrap: anywhere; }
 @media (hover: hover) {
-  .links .link:hover { color: var(--ink); }
+  .links .pill:hover { color: var(--ink); background: transparent; }
+  .links .link:hover { color: #9d2606; }
   nav a:hover, nav button:not(.pill):hover, .whatsapp:hover { text-decoration: underline; text-underline-offset: .2em; }
   .pill:hover, .room:hover .circle, .close:hover { color: white; background: var(--ink); border-color: var(--ink); }
 }
