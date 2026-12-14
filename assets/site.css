@@ -48,7 +48,6 @@ button {
 :focus-visible { outline: 3px solid #4436bf; outline-offset: 4px; }
 [hidden] { display: none !important; }
 .menu, .mobile-link, .mobile-break { display: none; }
-.shapes { position: absolute; }
 img, svg { display: block; }
 .key { height: auto; flex: none; }
 .frame { width: min(100%, 1600px); margin-inline: auto; container-type: inline-size; }
@@ -103,7 +102,9 @@ h1 span { display: inline-block; }
 .hero-photos {
   position: absolute;
   inset: 0;
-  clip-path: url(#terrace-sun);
+  overflow: hidden;
+  isolation: isolate;
+  border-radius: 64% 36% 52% 48% / 60% 35% 65% 40%;
 }
 .hero-photos img {
   position: absolute;
@@ -113,13 +114,15 @@ h1 span { display: inline-block; }
   object-fit: cover;
   z-index: 1;
 }
-.hero-photos img:first-child { object-position: 47% 50%; }
+.hero-photos .terrace-view { object-position: 47% 50%; }
 .hero-photos img[aria-hidden] { z-index: 0; opacity: 0; }
 .rooftop .key { position: absolute; width: 20%; bottom: -5%; left: -13%; }
 
-/* The frame turns independently of the photographs. */
-@keyframes terrace-turn {
-  to { transform: rotate(1turn); }
+/* Move the tighter curve around the frame without distorting the photos. */
+@keyframes hero-morph {
+  25% { border-radius: 42% 58% 34% 66% / 45% 62% 38% 55%; }
+  50% { border-radius: 46% 54% 66% 34% / 63% 47% 53% 37%; }
+  75% { border-radius: 35% 65% 48% 52% / 36% 45% 55% 64%; }
 }
 @keyframes headline-in {
   from { transform: translateY(.14em); opacity: .55; }
@@ -132,16 +135,19 @@ h1 span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
   h1 { animation: headline-in .48s cubic-bezier(.22, 1, .36, 1); }
   h1 span { animation: dot-hop .85s .28s ease-in-out; }
-  .hero-photos { --fade: 1s; }
-  .hero-photos img { transition: opacity var(--fade) ease-in-out; }
-  /* Keep the previous photo opaque underneath until the new one has faded in. */
-  .hero-photos img[aria-hidden] { transition: opacity 0s var(--fade); }
-  #terrace-sun path {
-    transform-box: fill-box;
-    transform-origin: center;
-    animation: terrace-turn 84s linear infinite paused;
+  .hero-photos {
+    --fade: 1s;
+    animation: hero-morph 16s ease-in-out infinite paused;
   }
-  #terrace-sun.in-view path { animation-play-state: running; }
+  .hero-photos.in-view { animation-play-state: running; }
+  .hero-photos img {
+    transition: opacity var(--fade) ease-in-out, transform 2.6s cubic-bezier(.22, .7, .32, 1);
+  }
+  /* Reset the previous photo only after the new one fully covers it. */
+  .hero-photos img[aria-hidden] {
+    transform: scale(1.1);
+    transition: opacity 0s var(--fade), transform 0s var(--fade);
+  }
 }
 
 .perks {

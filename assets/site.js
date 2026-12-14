@@ -2,7 +2,6 @@
 
 const heroPhotos = document.querySelector('.hero-photos');
 if (heroPhotos && 'IntersectionObserver' in window) {
-  const sun = document.querySelector('#terrace-sun');
   const photos = heroPhotos.querySelectorAll('img');
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let inView = false;
@@ -10,9 +9,12 @@ if (heroPhotos && 'IntersectionObserver' in window) {
   let timer;
 
   function showNextPhoto() {
+    if (!photos[current].complete) return;
     for (let step = 1; step < photos.length; step++) {
       const next = (current + step) % photos.length;
-      if (!photos[next].complete || !photos[next].naturalWidth) continue;
+      // Wait for slow photos to keep the sequence, skipping only failed loads.
+      if (!photos[next].complete) return;
+      if (!photos[next].naturalWidth) continue;
       photos[current].setAttribute('aria-hidden', 'true');
       photos[next].removeAttribute('aria-hidden');
       current = next;
@@ -22,7 +24,7 @@ if (heroPhotos && 'IntersectionObserver' in window) {
 
   function updateMotion() {
     const running = inView && motion.matches && !document.hidden;
-    sun.classList.toggle('in-view', running);
+    heroPhotos.classList.toggle('in-view', running);
     clearInterval(timer);
     if (running) timer = setInterval(showNextPhoto, 4000);
   }

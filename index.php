@@ -45,7 +45,6 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
     <script src="/assets/site.js" defer></script>
 </head>
 <body id="top">
-<?php readfile(__DIR__ . '/assets/clips.svg'); ?>
 <header class="frame">
     <div class="masthead">
         <a href="#top" class="logo"><?= $key ?>Hostel Krujë</a>
@@ -72,14 +71,14 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
             </div>
             <figure class="rooftop">
                 <div class="hero-photos">
-                    <img src="/img/optimized/terrace.webp" width="800" height="533" fetchpriority="high"
-                         alt="Tables on our covered rooftop terrace overlooking the hills at sunset">
+                    <img src="/img/optimized/bovilla.webp" width="1000" height="750" fetchpriority="high"
+                         alt="Turquoise Lake Bovilla surrounded by green mountains">
+                    <img src="/img/optimized/castle.webp" width="1000" height="571"
+                         alt="Stone steps leading up to Krujë Castle" aria-hidden="true">
+                    <img class="terrace-view" src="/img/optimized/terrace.webp" width="800" height="533" fetchpriority="low"
+                         alt="Tables on our covered rooftop terrace overlooking the hills at sunset" aria-hidden="true">
                     <img src="/img/optimized/terrace-sunset.webp" width="1500" height="1000" fetchpriority="low"
                          alt="Sunset over the hills from the rooftop bar at Hostel Krujë" aria-hidden="true">
-                    <img src="/img/optimized/bovilla.webp" width="1000" height="750" fetchpriority="low"
-                         alt="Turquoise Lake Bovilla surrounded by green mountains" aria-hidden="true">
-                    <img src="/img/optimized/castle.webp" width="1000" height="571" fetchpriority="low"
-                         alt="Stone steps leading up to Krujë Castle" aria-hidden="true">
                 </div>
                 <?= $key ?>
             </figure>
