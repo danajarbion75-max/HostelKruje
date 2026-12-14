@@ -382,7 +382,7 @@ dialog::backdrop { background: rgb(19 11 37 / 62%); }
 dialog h2 { font-size: clamp(1.9rem, 8vw, 2.8rem); padding-right: 2.5rem; margin-bottom: 1.3rem; }
 form, form label, .dates, .choice { display: grid; gap: .9rem; }
 form label { min-width: 0; gap: .28rem; font-weight: 700; }
-.choice { grid-template-columns: 2.25fr 1fr; }
+.choice { grid-template-columns: 2.6fr 1fr; }
 .dates { grid-template-columns: repeat(2, minmax(0, 1fr)); }
 input, select, textarea {
   background-color: white;
@@ -501,6 +501,6 @@ form .primary:disabled { opacity: .7; cursor: progress; }
   .whatsapp { padding-inline: .55rem; }
 }
 @media (max-width: 355px) {
-  .dates { grid-template-columns: 1fr; }
+  .dates, .choice { grid-template-columns: 1fr; }
   .whatsapp b { margin-left: 0; }
 }

@@ -152,7 +152,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
             <div class="rooms">
                 <h2>Your kind<br class="mobile-break"> of room</h2>
                 <div class="room-grid">
-                    <?php foreach (ROOMS as $id => $room): ?>
+                    <?php foreach (ROOM_TYPES as $id => $room): ?>
                     <article class="room">
                         <?php if ($id === 'dorm'): ?>
                         <img src="/img/optimized/female-dorm.webp" width="850" height="567" loading="lazy" alt="Wooden bunks with privacy curtains in the shared dorm">
@@ -245,6 +245,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
         <div class="choice">
             <label>Room
                 <select name="room" required>
+                    <option value="" selected disabled hidden data-capacity="<?= ROOM_TYPES['dorm']['capacity'] ?>">Choose a room</option>
                     <?php foreach (ROOMS as $value => $option): ?>
                     <option value="<?= $value ?>" data-rate="<?= $option['rate'] ?>" data-unit="<?= $option['unit'] ?>" data-capacity="<?= $option['capacity'] ?>"><?= $option['name'] ?></option>
                     <?php endforeach; ?>
@@ -256,7 +257,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
             <label>Check-in<input type="date" name="check_in" max="9999-12-30" min="<?= $today->format('Y-m-d') ?>" required></label>
             <label>Check-out<input type="date" name="check_out" max="9999-12-31" min="<?= $today->modify('+1 day')->format('Y-m-d') ?>" required></label>
         </div>
-        <p class="estimate" aria-live="polite"></p>
+        <p class="estimate" aria-live="polite">€<?= ROOM_TYPES['dorm']['rate'] ?> per bed or €<?= ROOM_TYPES['private']['rate'] ?> per private dorm per night</p>
         <?php endif; ?>
         <label>Your name<input name="name" autocomplete="name" maxlength="100" required></label>
         <label>Email<input type="email" name="email" autocomplete="email" maxlength="254" required></label>

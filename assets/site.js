@@ -76,6 +76,7 @@ const booking = document.querySelector('#booking');
 const stay = booking.querySelector('form');
 const {room, guests, check_in: arrival, check_out: departure} = stay.elements;
 const estimate = stay.querySelector('.estimate');
+const rateSummary = estimate.textContent;
 const day = 86400000;
 
 function updateStay() {
@@ -85,6 +86,10 @@ function updateStay() {
   departure.min = new Date(earliestEnd).toISOString().slice(0, 10);
   if (departure.valueAsNumber < earliestEnd) departure.value = '';
 
+  if (!room.value) {
+    estimate.textContent = rateSummary;
+    return;
+  }
   const {rate, unit} = room.selectedOptions[0].dataset;
   const nights = (departure.valueAsNumber - arrival.valueAsNumber) / day;
   const total = rate * nights * (unit === 'bed' ? guests.value : 1);
@@ -124,7 +129,12 @@ function openDialog(dialog) {
 
 for (const button of document.querySelectorAll('[data-book]')) {
   button.addEventListener('click', () => {
-    if (button.dataset.book) room.value = button.dataset.book;
+    const type = button.dataset.book;
+    if (type === 'dorm') {
+      if (room.value === 'private') room.value = '';
+    } else if (type) {
+      room.value = type;
+    }
     updateRoom();
     openDialog(booking);
   });

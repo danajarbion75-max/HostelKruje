@@ -2,9 +2,14 @@
 declare(strict_types=1);
 
 const INBOX = 'info@hostelkruje.com';
+const ROOM_TYPES = [
+    'dorm' => ['name' => 'Shared dorms', 'rate' => 12, 'unit' => 'bed', 'capacity' => 6],
+    'private' => ['name' => 'Private rooms', 'rate' => 25, 'unit' => 'room', 'capacity' => 2],
+];
 const ROOMS = [
-    'dorm' => ['name' => 'Shared dorms', 'rate' => 15, 'unit' => 'bed', 'capacity' => 6],
-    'private' => ['name' => 'Private rooms', 'rate' => 35, 'unit' => 'room', 'capacity' => 2],
+    'dorm-men' => [...ROOM_TYPES['dorm'], 'name' => 'Men’s shared dorm'],
+    'dorm-women' => [...ROOM_TYPES['dorm'], 'name' => 'Women’s shared dorm'],
+    'private' => [...ROOM_TYPES['private'], 'name' => 'Private dorm'],
 ];
 
 function respond(int $status, string $message): never
