@@ -1,41 +1,62 @@
 'use strict';
 
-const heroPhotos = document.querySelector('.hero-photos');
-if (heroPhotos && 'IntersectionObserver' in window) {
-  const photos = heroPhotos.querySelectorAll('img');
+const film = document.querySelector('.postcard video');
+if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData) {
+  const poster = document.querySelector('.reel img');
+  const toggle = document.querySelector('.reel button');
+  const caption = document.querySelector('.postcard figcaption span');
+  const scenes = [caption.textContent, 'Krujë Castle', 'The rooftop bar', 'Sunset in Krujë'];
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let inView = false;
-  let current = 0;
-  let timer;
+  let pausedByGuest = false;
 
-  function showNextPhoto() {
-    if (!photos[current].complete) return;
-    for (let step = 1; step < photos.length; step++) {
-      const next = (current + step) % photos.length;
-      // Wait for slow photos to keep the sequence, skipping only failed loads.
-      if (!photos[next].complete) return;
-      if (!photos[next].naturalWidth) continue;
-      photos[current].setAttribute('aria-hidden', 'true');
-      photos[next].removeAttribute('aria-hidden');
-      current = next;
-      break;
+  function showPoster() {
+    poster.hidden = false;
+    toggle.hidden = true;
+    caption.textContent = scenes[0];
+  }
+
+  function updateCaption() {
+    // The 16-second film dissolves between scenes over the last 0.75s of each shot.
+    const scene = Math.floor((film.currentTime + .375) / 4) % scenes.length;
+    if (poster.hidden && caption.textContent !== scenes[scene]) caption.textContent = scenes[scene];
+  }
+
+  function showFilm() {
+    if (!motion.matches) return;
+    poster.hidden = true;
+    toggle.hidden = false;
+    updateCaption();
+  }
+
+  function updatePlayback() {
+    if (!motion.matches || !inView || document.hidden || pausedByGuest) {
+      film.pause();
+      if (!motion.matches) showPoster();
+      else if (pausedByGuest && film.readyState >= film.HAVE_CURRENT_DATA) showFilm();
+      return;
     }
+    if (!film.src) film.src = film.dataset.src;
+    film.play().catch(error => {
+      if (error.name !== 'AbortError') showPoster();
+    });
   }
 
-  function updateMotion() {
-    const running = inView && motion.matches && !document.hidden;
-    heroPhotos.classList.toggle('in-view', running);
-    clearInterval(timer);
-    if (running) timer = setInterval(showNextPhoto, 4000);
-  }
-
+  film.addEventListener('playing', showFilm);
+  film.addEventListener('timeupdate', updateCaption);
+  film.addEventListener('error', showPoster);
+  toggle.addEventListener('click', () => {
+    pausedByGuest = !pausedByGuest;
+    toggle.setAttribute('aria-label', pausedByGuest ? 'Resume the film' : 'Pause the film');
+    updatePlayback();
+  });
   const observer = new IntersectionObserver(([entry]) => {
     inView = entry.isIntersecting;
-    updateMotion();
+    updatePlayback();
   });
-  observer.observe(heroPhotos);
-  motion.addEventListener('change', updateMotion);
-  document.addEventListener('visibilitychange', updateMotion);
+  observer.observe(film);
+  motion.addEventListener('change', updatePlayback);
+  document.addEventListener('visibilitychange', updatePlayback);
 }
 
 const menu = document.querySelector('.menu');

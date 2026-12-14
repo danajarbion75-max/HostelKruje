@@ -69,18 +69,39 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <p>Dorms, private rooms <br class="desktop-break">and <br class="mobile-break">a rooftop bar in Krujë.</p>
                 <a href="#rooms" class="pill primary">Find a room <?= $arrow ?></a>
             </div>
-            <figure class="rooftop">
-                <div class="hero-photos">
+            <figure class="postcard">
+                <div class="reel">
                     <img src="/img/optimized/bovilla.webp" width="1000" height="750" fetchpriority="high"
                          alt="Turquoise Lake Bovilla surrounded by green mountains">
-                    <img src="/img/optimized/castle.webp" width="1000" height="571"
-                         alt="Stone steps leading up to Krujë Castle" aria-hidden="true">
-                    <img class="terrace-view" src="/img/optimized/terrace.webp" width="800" height="533" fetchpriority="low"
-                         alt="Tables on our covered rooftop terrace overlooking the hills at sunset" aria-hidden="true">
-                    <img src="/img/optimized/terrace-sunset.webp" width="1500" height="1000" fetchpriority="low"
-                         alt="Sunset over the hills from the rooftop bar at Hostel Krujë" aria-hidden="true">
+                    <video data-src="/assets/kruje.mp4" muted loop playsinline preload="none" disablepictureinpicture
+                           aria-label="Lake Bovilla, Krujë Castle and the hostel rooftop at sunset"></video>
+                    <button type="button" hidden aria-label="Pause the film"></button>
                 </div>
-                <?= $key ?>
+                <figcaption>
+                    <svg viewBox="0 0 24 28" aria-hidden="true">
+                        <path fill-rule="evenodd" d="M12 1C5.7 1 1 5.4 1 11.5 1 18 12 27 12 27s11-9 11-15.5C23 5.4 18.3 1 12 1Zm0 6a4.4 4.4 0 1 1 0 8.8A4.4 4.4 0 0 1 12 7Z"/>
+                    </svg>
+                    <span>Lake Bovilla</span>
+                </figcaption>
+                <svg class="postmark" viewBox="0 0 208 120" aria-hidden="true">
+                    <defs>
+                        <path id="city" d="M108 60a40 40 0 0 1 80 0"/>
+                        <path id="country" d="M97 60a51 51 0 0 0 102 0"/>
+                        <path id="wave" d="M4 60q13-9 26 0t26 0 26 0 26 0"/>
+                    </defs>
+                    <g fill="none" stroke="currentColor" stroke-width="3.5" stroke-linecap="round">
+                        <use href="#wave" y="-14"/>
+                        <use href="#wave"/>
+                        <use href="#wave" y="14"/>
+                        <circle cx="148" cy="60" r="57" fill="#ffe779"/>
+                        <circle cx="148" cy="60" r="34" stroke-width="2"/>
+                    </g>
+                    <circle cx="103" cy="60" r="3"/>
+                    <circle cx="193" cy="60" r="3"/>
+                    <text><textPath href="#city" startOffset="50%">KRUJË</textPath></text>
+                    <text><textPath href="#country" startOffset="50%">ALBANIA</textPath></text>
+                    <image href="/assets/key.svg" x="128" y="33" width="41" height="53"/>
+                </svg>
             </figure>
         </div>
     </div>

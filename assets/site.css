@@ -16,6 +16,12 @@
   font-weight: 100 900;
   font-display: swap;
 }
+@font-face {
+  font-family: Caveat;
+  src: url("fonts/caveat.woff2") format("woff2");
+  font-weight: 700;
+  font-display: swap;
+}
 
 :root {
   --ink: #130b25;
@@ -64,7 +70,7 @@ img, svg { display: block; }
 .arrow { width: .92em; height: .92em; stroke: currentColor; stroke-width: 3.2; fill: none; }
 .primary, .circle, .band { color: white; background: var(--orange); }
 
-/* Masthead and terrace */
+/* Masthead and postcard */
 header { position: relative; z-index: 2; }
 .masthead, .logo, nav, .wordmark {
   display: flex;
@@ -86,9 +92,9 @@ nav { font-size: clamp(1rem, 1.5cqw, 1.375rem); font-weight: 700; }
 }
 .hero {
   display: grid;
-  grid-template-columns: 47.5% 52.5%;
+  grid-template-columns: 52% 48%;
   align-items: center;
-  padding: 2cqw 4.5% 5cqw 5%;
+  padding: 3.65cqw 5.65% 5.4cqw 5%;
 }
 h1 { font-size: 8.95cqw; line-height: .9; white-space: nowrap; }
 h1 span { display: inline-block; }
@@ -98,32 +104,69 @@ h1 span { display: inline-block; }
   padding: .78em 1.4em;
   font-size: clamp(1.125rem, 1.88cqw, 1.75rem);
 }
-.rooftop { position: relative; width: 100%; aspect-ratio: 1.16; }
-.hero-photos {
-  position: absolute;
-  inset: 0;
-  overflow: hidden;
-  isolation: isolate;
-  border-radius: 64% 36% 52% 48% / 60% 35% 65% 40%;
+.postcard {
+  display: grid;
+  position: relative;
+  width: 100%;
+  container-type: inline-size;
+  background: #fffdf6;
+  border-radius: .45rem;
+  box-shadow: 0 .25rem .5rem #26114a14, 0 1rem 2rem -.8rem #26114a38;
+  transform: rotate(3deg);
 }
-.hero-photos img {
+/* A short strip of tape across the top of the print. */
+.postcard::before {
+  content: "";
+  position: absolute;
+  z-index: 1;
+  width: 27%;
+  aspect-ratio: 4.1;
+  top: 0;
+  left: 50%;
+  transform: translate(-50%, -50%) rotate(-8deg);
+  background: rgb(255 231 121 / 88%);
+  clip-path: polygon(0 0,100% 0,98% 21%,100% 37%,98.5% 52%,100% 71%,98% 87%,100% 100%,0 100%,1.5% 79%,0 62%,2% 44%,0 25%,1.5% 14%);
+  pointer-events: none;
+}
+.reel {
+  position: relative;
+  margin: 2.3% 2.3% 0;
+  aspect-ratio: 3 / 2;
+}
+.reel > * {
   position: absolute;
   inset: 0;
   width: 100%;
   height: 100%;
   object-fit: cover;
-  z-index: 1;
+  border-radius: .15rem;
 }
-.hero-photos .terrace-view { object-position: 47% 50%; }
-.hero-photos img[aria-hidden] { z-index: 0; opacity: 0; }
-.rooftop .key { position: absolute; width: 20%; bottom: -5%; left: -13%; }
+.reel video { visibility: hidden; }
+.reel img[hidden] + video { visibility: visible; }
+.reel button:focus-visible { outline: .2rem solid white; outline-offset: -.45rem; }
+.postcard figcaption {
+  display: flex;
+  align-items: center;
+  padding-inline: 4.5%;
+  height: 12.5cqw;
+  gap: .26em;
+  font: 700 clamp(1.375rem, 7.1cqw, 3rem)/1 Caveat, cursive;
+  letter-spacing: 0;
+}
+.postcard figcaption svg { width: .63em; fill: var(--orange); }
+.postmark {
+  position: absolute;
+  right: -3.5%;
+  bottom: -3.4%;
+  width: 31%;
+  transform: rotate(-10deg);
+  fill: currentColor;
+  font: 800 15px Outfit, sans-serif;
+  letter-spacing: 2px;
+  text-anchor: middle;
+  pointer-events: none;
+}
 
-/* Move the tighter curve around the frame without distorting the photos. */
-@keyframes hero-morph {
-  25% { border-radius: 42% 58% 34% 66% / 45% 62% 38% 55%; }
-  50% { border-radius: 46% 54% 66% 34% / 63% 47% 53% 37%; }
-  75% { border-radius: 35% 65% 48% 52% / 36% 45% 55% 64%; }
-}
 @keyframes headline-in {
   from { transform: translateY(.14em); opacity: .55; }
 }
@@ -135,19 +178,6 @@ h1 span { display: inline-block; }
 @media (prefers-reduced-motion: no-preference) {
   h1 { animation: headline-in .48s cubic-bezier(.22, 1, .36, 1); }
   h1 span { animation: dot-hop .85s .28s ease-in-out; }
-  .hero-photos {
-    --fade: 1s;
-    animation: hero-morph 16s ease-in-out infinite paused;
-  }
-  .hero-photos.in-view { animation-play-state: running; }
-  .hero-photos img {
-    transition: opacity var(--fade) ease-in-out, transform 2.6s cubic-bezier(.22, .7, .32, 1);
-  }
-  /* Reset the previous photo only after the new one fully covers it. */
-  .hero-photos img[aria-hidden] {
-    transform: scale(1.1);
-    transition: opacity 0s var(--fade), transform 0s var(--fade);
-  }
 }
 
 .perks {
@@ -424,16 +454,15 @@ form .primary:disabled { opacity: .7; cursor: progress; }
   .masthead .pill { margin: .4em 0 0; height: 2.5em; color: white; background: var(--ink); }
   .hero {
     grid-template-columns: 100%;
-    padding: clamp(1rem, 4.7cqw, 1.8rem) 0 clamp(2rem, 8.5cqw, 2.75rem);
+    padding: clamp(1rem, 4.7cqw, 1.8rem) 0 clamp(2.2rem, 10cqw, 3.25rem);
     justify-items: center;
-    row-gap: 1.4rem;
+    row-gap: clamp(2.1rem, 9cqw, 3rem);
   }
   .intro { text-align: center; }
   h1 { font-size: clamp(3.05rem, 15.65cqw, 4.8rem); }
   .intro p { font-size: clamp(1.04rem, 4.75cqw, 1.25rem); margin-block: .92em 1em; }
   .intro .pill { font-size: 1.2rem; }
-  .rooftop { width: min(85cqw, 26rem); aspect-ratio: 1.2; }
-  .rooftop .key { width: 20%; inset: auto -5% -7.5% auto; }
+  .postcard { width: min(85cqw, 27rem); }
   .perks { width: 98%; font-size: clamp(.8125rem, 3.84cqw, 1.125rem); padding-block: 1em; }
   .perks li + li::before { width: .85em; height: .85em; }
 
