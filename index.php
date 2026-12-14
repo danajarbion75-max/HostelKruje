@@ -74,12 +74,12 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <div class="hero-photos">
                     <img src="/img/optimized/terrace.webp" width="800" height="533" fetchpriority="high"
                          alt="Tables on our covered rooftop terrace overlooking the hills at sunset">
-                    <img src="/img/optimized/female-dorm.webp" width="850" height="567" fetchpriority="low"
-                         alt="Bunks with privacy curtains in a sunny shared dorm" aria-hidden="true">
-                    <img src="/img/optimized/bar.webp" width="760" height="507" fetchpriority="low"
-                         alt="Freshly mixed drinks at the hostel bar" aria-hidden="true">
-                    <img src="/img/optimized/private-2.webp" width="850" height="567" fetchpriority="low"
-                         alt="A double bed with fresh towels in a private room" aria-hidden="true">
+                    <img src="/img/optimized/terrace-sunset.webp" width="1500" height="1000" fetchpriority="low"
+                         alt="Sunset over the hills from the rooftop bar at Hostel Krujë" aria-hidden="true">
+                    <img src="/img/optimized/bovilla.webp" width="1000" height="750" fetchpriority="low"
+                         alt="Turquoise Lake Bovilla surrounded by green mountains" aria-hidden="true">
+                    <img src="/img/optimized/castle.webp" width="1000" height="571" fetchpriority="low"
+                         alt="Stone steps leading up to Krujë Castle" aria-hidden="true">
                 </div>
                 <?= $key ?>
             </figure>
