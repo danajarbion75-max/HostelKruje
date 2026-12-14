@@ -93,15 +93,27 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <div class="moments">
                     <figure>
                         <img src="/img/optimized/castle.webp" width="1000" height="571" loading="lazy" alt="Steps leading up to Krujë Castle">
-                        <figcaption><span>01</span> Morning</figcaption>
+                        <figcaption>
+                            <div class="time"><span>01</span> Morning</div>
+                            <h3>Follow the cobbles</h3>
+                            <p>Walk through the Old Bazaar and stop for coffee on the way to the castle.</p>
+                        </figcaption>
                     </figure>
                     <figure>
                         <img src="/img/optimized/terrace.webp" width="800" height="533" loading="lazy" alt="A view of Krujë from the rooftop tables">
-                        <figcaption><span>02</span> Afternoon</figcaption>
+                        <figcaption>
+                            <div class="time"><span>02</span> Afternoon</div>
+                            <h3>Pull up a chair</h3>
+                            <p>Read on the terrace or join a table and trade tips for tomorrow’s hike.</p>
+                        </figcaption>
                     </figure>
                     <figure>
                         <img src="/img/optimized/bar.webp" width="760" height="507" loading="lazy" alt="Four freshly mixed drinks at the hostel bar">
-                        <figcaption><span>03</span> Evening</figcaption>
+                        <figcaption>
+                            <div class="time"><span>03</span> Evening</div>
+                            <h3>One more sunset</h3>
+                            <p>Order a drink and watch the sun dip behind the hills.</p>
+                        </figcaption>
                     </figure>
                 </div>
             </div>
@@ -119,12 +131,16 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                         <?php else: ?>
                         <img src="/img/optimized/private-2.webp" width="850" height="567" loading="lazy" alt="Double bed in a private room">
                         <?php endif; ?>
-                        <h3>
-                            <button data-book="<?= $id ?>">
-                                <span><?= $room['name'] ?><small>€<?= $room['rate'] ?> per <?= $room['unit'] ?> per night</small></span>
-                                <span class="circle"><?= $arrow ?></span>
-                            </button>
-                        </h3>
+                        <h3 id="<?= $id ?>-title"><?= $room['name'] ?></h3>
+                        <?php if ($id === 'dorm'): ?>
+                        <p>Choose a bed in a women’s or men’s dorm. Keep your things in a personal locker while you’re out exploring.</p>
+                        <?php else: ?>
+                        <p>A room of your own for one or two. Close the door for a quiet night and meet everyone upstairs tomorrow.</p>
+                        <?php endif; ?>
+                        <button data-book="<?= $id ?>" aria-labelledby="<?= $id ?>-title <?= $id ?>-rate">
+                            <span id="<?= $id ?>-rate"><strong>€<?= $room['rate'] ?></strong> per <?= $room['unit'] ?> per night</span>
+                            <span class="circle"><?= $arrow ?></span>
+                        </button>
                     </article>
                     <?php endforeach; ?>
                 </div>
@@ -137,31 +153,42 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <h2>Good<br class="desktop-break"> to know<?= $key ?></h2>
                 <div class="questions">
                     <details>
-                        <summary>How do I book?</summary>
-                        <p>Choose a room and your dates, then send us an availability request. We’ll reply by email as soon as possible. Your stay is booked once we confirm it.</p>
+                        <summary>How do I book a stay?</summary>
+                        <p>Choose your room and dates, then send a request. Our team checks availability and confirms your stay personally. You don’t need an account.</p>
                     </details>
                     <details>
-                        <summary>Can I pay by card?</summary>
-                        <p>We only accept cash at the hostel. There’s no online payment.</p>
+                        <summary>Can I pay when I arrive?</summary>
+                        <p>Yes. We take cash at the hostel. There’s no online payment when you request a stay.</p>
                     </details>
                     <details>
-                        <summary>Where is the hostel?</summary>
-                        <p>We’re on Rruga Kala in Krujë, Albania. <a href="<?= MAP_URL ?>" target="_blank" rel="noopener">Open Google Maps</a> for directions.</p>
+                        <summary>Can I cook and do laundry?</summary>
+                        <p>Yes, there’s a shared kitchen and a washing machine. Ask us about using them when you arrive.</p>
+                    </details>
+                    <details>
+                        <summary>Where can I meet other guests?</summary>
+                        <p>Try the rooftop terrace. The tables are shared, and the bar is a good place to swap travel tips before sunset.</p>
+                    </details>
+                    <details>
+                        <summary>Can I stay in a private room?</summary>
+                        <p>Yes, we have private rooms for up to two guests. You’re welcome to use the same common spaces as everyone else.</p>
                     </details>
                 </div>
             </div>
         </div>
     </section>
-    <section class="band" id="find">
-        <div class="frame">
-            <div class="find">
-                <h2>Find us</h2>
-                <p><svg aria-hidden="true" viewBox="0 0 24 30"><path fill="currentColor" fill-rule="evenodd" d="M12 30C10 27 1 18 1 11a11 11 0 0 1 22 0c0 7-9 16-11 19Zm0-14a5 5 0 1 0 0-10 5 5 0 0 0 0 10Z"/></svg>Rruga Kala, Krujë</p>
+    <section id="find">
+        <div class="find">
+            <div>
+                <h2>Find us.</h2>
+                <p>Rruga Kala, Krujë, Albania</p>
                 <div class="links">
-                    <button class="pill" data-contact>Contact us</button>
-                    <a class="pill" href="<?= MAP_URL ?>" target="_blank" rel="noopener">Directions <?= $arrow ?></a>
+                    <a class="pill" href="<?= MAP_URL ?>" target="_blank" rel="noopener">Get directions <?= $arrow ?></a>
+                    <a class="link" href="<?= MAP_URL ?>" target="_blank" rel="noopener">Google reviews <?= $arrow ?></a>
                 </div>
             </div>
+            <a class="map" href="<?= MAP_URL ?>" target="_blank" rel="noopener" aria-label="Open Hostel Krujë in Google Maps">
+                <?php readfile(__DIR__ . '/assets/map.svg'); ?>
+            </a>
         </div>
     </section>
 </main>
@@ -169,7 +196,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
     <a href="#top" class="wordmark"><?= $key ?>Hostel Krujë</a>
     <nav aria-label="Footer">
         <button data-privacy>Privacy</button>
-        <a href="<?= MAP_URL ?>" target="_blank" rel="noopener">Reviews</a>
+        <button data-contact>Contact us</button>
         <button data-book>Booking</button>
     </nav>
 </footer>
