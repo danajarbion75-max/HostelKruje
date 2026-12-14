@@ -74,6 +74,12 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <img class="photo" src="/img/optimized/terrace.webp" width="800" height="533"
                      alt="Tables on our covered rooftop terrace overlooking the hills at sunset" fetchpriority="high">
                 <?= $key ?>
+                <button type="button" class="motion-toggle" aria-label="Pause photo animation" hidden>
+                    <svg viewBox="0 0 20 20" aria-hidden="true">
+                        <path class="pause" d="M4 2h4v16H4zm8 0h4v16h-4z"/>
+                        <path class="play" d="M5 2 18 10 5 18Z"/>
+                    </svg>
+                </button>
             </figure>
         </div>
     </div>

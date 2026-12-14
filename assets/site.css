@@ -91,7 +91,8 @@ nav { font-size: clamp(1rem, 1.5cqw, 1.375rem); font-weight: 700; }
   align-items: center;
   padding: 2cqw 4.5% 5cqw 5%;
 }
-h1 { font-size: 8.3cqw; line-height: .9; }
+h1 { font-size: 8.95cqw; line-height: .9; white-space: nowrap; }
+h1 span { display: inline-block; }
 .intro p { font-size: clamp(1.125rem, 2cqw, 1.875rem); line-height: 1.32; margin-block: 1.05em 1.2em; }
 .intro .pill {
   min-height: 48px;
@@ -104,9 +105,55 @@ h1 { font-size: 8.3cqw; line-height: .9; }
   height: 100%;
   object-fit: cover;
   object-position: 47% 50%;
-  clip-path: url(#hero-wave);
+  clip-path: url(#terrace-sun);
 }
-.rooftop .key { position: absolute; width: 21%; bottom: -5%; left: -12%; }
+.rooftop .key { position: absolute; width: 20%; bottom: -5%; left: -13%; }
+.motion-toggle {
+  display: none;
+  position: absolute;
+  right: 0;
+  bottom: 0;
+  width: 44px;
+  height: 44px;
+  place-items: center;
+  border-radius: 50%;
+}
+.motion-toggle svg {
+  width: 32px;
+  height: 32px;
+  padding: 6px;
+  border: 1.5px solid;
+  border-radius: 50%;
+  fill: currentColor;
+}
+.motion-toggle:hover svg { background: var(--paper); }
+.motion-toggle .play, .hero-paused .motion-toggle .pause { display: none; }
+.hero-paused .motion-toggle .play { display: block; }
+
+/* Turn the scalloped edge around the stationary terrace photograph. */
+@keyframes terrace-turn {
+  to { transform: rotate(1turn); }
+}
+@keyframes headline-in {
+  from { transform: translateY(.14em); opacity: .55; }
+}
+@keyframes dot-hop {
+  0%, 60%, 100% { transform: translateY(0); }
+  30% { transform: translateY(-.36em); }
+  78% { transform: translateY(-.1em); }
+}
+@media (prefers-reduced-motion: no-preference) {
+  h1 { animation: headline-in .48s cubic-bezier(.22, 1, .36, 1); }
+  h1 span { animation: dot-hop .85s .28s ease-in-out; }
+  .motion-toggle { display: grid; }
+  #terrace-sun path {
+    transform-box: fill-box;
+    transform-origin: center;
+    animation: terrace-turn 84s linear infinite paused;
+  }
+  body:not(.hero-paused) #terrace-sun.in-view path { animation-play-state: running; }
+}
+
 .perks {
   display: grid;
   grid-template-columns: 29% 33% 38%;
@@ -388,12 +435,12 @@ form .primary:disabled { opacity: .7; cursor: progress; }
     row-gap: 1.4rem;
   }
   .intro { text-align: center; }
-  h1 { font-size: clamp(2.85rem, 14.35cqw, 4.4rem); }
+  h1 { font-size: clamp(3.05rem, 15.65cqw, 4.8rem); }
   .intro p { font-size: clamp(1.04rem, 4.75cqw, 1.25rem); margin-block: .92em 1em; }
   .intro .pill { font-size: 1.2rem; }
   .rooftop { width: min(85cqw, 26rem); aspect-ratio: 1.2; }
-  .rooftop .photo { clip-path: url(#hero-wave-mobile); }
-  .rooftop .key { width: 23%; inset: auto 4% -6% auto; }
+  .rooftop .key { width: 20%; inset: auto -5% -7.5% auto; }
+  .motion-toggle { inset: auto auto -4% -4%; }
   .perks { width: 98%; font-size: clamp(.8125rem, 3.84cqw, 1.125rem); padding-block: 1em; }
   .perks li + li::before { width: .85em; height: .85em; }
 

@@ -1,5 +1,19 @@
 'use strict';
 
+const motionToggle = document.querySelector('.motion-toggle');
+if (motionToggle && 'IntersectionObserver' in window) {
+  const sun = document.querySelector('#terrace-sun');
+  const observer = new IntersectionObserver(([entry]) => {
+    sun.classList.toggle('in-view', entry.isIntersecting);
+  });
+  observer.observe(motionToggle.closest('.rooftop'));
+  motionToggle.hidden = false;
+  motionToggle.addEventListener('click', () => {
+    const paused = document.body.classList.toggle('hero-paused');
+    motionToggle.setAttribute('aria-label', paused ? 'Play photo animation' : 'Pause photo animation');
+  });
+}
+
 const menu = document.querySelector('.menu');
 const menuOpen = () => menu.getAttribute('aria-expanded') === 'true';
 menu.addEventListener('click', () => menu.setAttribute('aria-expanded', String(!menuOpen())));
