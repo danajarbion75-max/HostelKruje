@@ -2,19 +2,30 @@
 
 Use a cPanel account with PHP 8.1 or newer. Select a currently supported version offered by Namecheap, such as PHP 8.3 or 8.4. Enable `pdo_mysql`, `curl`, `openssl` and `session`. PDO, JSON, filter and hash are also required and may already be built in. Keep PHP `mail()` enabled for the contact form, and confirm the hosting account allows outbound HTTPS to `api.brevo.com` on port 443.
 
+## Upgrade an existing V1 installation to Admin V2
+
+1. In cPanel, back up the document root and export the existing database in phpMyAdmin. Pause administrator changes until the upgrade is complete.
+2. Select the existing database in **phpMyAdmin → Import**. Import only `admin-v2.sql` once. Check that `cash_entries` exists and `bookings` has a `revision` column. If an import fails, check which statements succeeded before proceeding. MySQL commits DDL individually.
+3. In **File Manager**, upload the V2 patch ZIP to the domain root, usually `public_html`. Extract there, allowing replacement of the included files under `assets/admin/` and `internal/`. Remove the archive. Leave the private configuration, credentials and Brevo settings untouched.
+4. Sign in at `/admin/` over HTTPS and hard-refresh. Compare old bookings against the export. Historical payments start unrecorded. Only enter cash received today, since payments and expenses post to the current Tirana business date. Never retry an ambiguous Brevo submission without checking its log first.
+
+Inventory is six beds in each dorm and three two-person private rooms. Historical private stays without a room number count in overall occupancy and are separate in room statistics. Assign a number via editing before arrival or let check-in allocate an available room. Scheduled nights exclude checkout day and early departure releases unused nights without changing the bill. Guest totals, expected balances and average booked stay use accepted bookings overlapping the period. Revenue uses actual receipts, including payments retained on cancellations.
+
+For a fresh installation follow the sections below.
+
 ## 1. Prepare the domain and files
 
 - In cPanel **Domains**, locate the document root for `hostelkruje.com`. It is commonly `public_html`. Set up a separate HTTPS subdomain and separate database first if you want to rehearse the installation on Namecheap.
 - Back up the current document root, including hidden files, and export any existing database through phpMyAdmin. Keep these backups outside every public document root. Retain the existing website and mail settings until you are ready for an approved cutover. For a replacement site, use a clean document root so existing WordPress rewrite rules and files do not intercept requests.
 - From this branch, upload `index.php`, `requests.php`, `.htaccess`, `admin/`, `internal/`, `assets/` and `img/optimized/` into the domain document root. Keep their paths intact and enable **Show Hidden Files** in File Manager so both `.htaccess` files are included. The PHP entry point and the `admin` directory must be direct children of the document root.
-- Keep `schema.sql`, `config.example.php`, this guide, repository history and backups outside the document root. The original large images directly under `img/` are editing sources. The website uses the optimized images, fonts and the video shipped in the upload folders above.
+- Keep `admin-v2.sql`, `schema.sql`, `config.example.php`, this guide, repository history and backups outside the document root. The original large images directly under `img/` are editing sources. The website uses the optimized images, fonts and the video shipped in the upload folders above.
 - In **SSL/TLS Status**, confirm the domain has a valid certificate. Turn on **Force HTTPS Redirect** under **Domains**. In **Select PHP Version** or **MultiPHP INI Editor**, turn off `display_errors` and `display_startup_errors`. Keep PHP error logs outside the document root and rotate them.
 
 ## 2. Create the database
 
 1. Open **Database Wizard** or **MySQL Databases**. Create an empty database and a dedicated database user with a strong generated password. Record the complete cPanel-prefixed names.
 2. Add that user to the database. For normal operation, grant `SELECT`, `INSERT`, `UPDATE` and `DELETE` on this database. Use the phpMyAdmin account that has schema-creation rights for the import. If you use the app user to import, remove the setup privileges afterwards.
-3. Select the new database in **phpMyAdmin**, choose **Import**, and upload `schema.sql`. Confirm the `bookings` and `rate_limits` tables exist and are empty. The schema creates InnoDB tables and never connects to or copies data from the old website.
+3. Select the new database in **phpMyAdmin**, choose **Import**, and upload `schema.sql`. Then import `admin-v2.sql` once. Confirm the `cash_entries`, `bookings` and `rate_limits` tables exist and are empty. The schema creates InnoDB tables and never connects to or copies data from the old website.
 4. Create a private directory next to the domain document root, such as `/home/CPANEL_USER/hostelkruje-private` when the root is `/home/CPANEL_USER/public_html`. Use permissions `0700` for this directory and `0600` for `config.php` when PHP runs under the account owner. The file must be outside every site's document root. If the default sibling directory is unsuitable, configure the web PHP process with an absolute `HOSTEL_CONFIG_PATH` pointing to the private file.
 
 ## 3. Configure the administrator and application

@@ -1,7 +1,24 @@
 <?php
+function options(array $list, string $selected): void
+{
+    foreach ($list as $key=>$label) echo '<option value="'.esc($key).'"'.((string)$key===$selected?' selected':'').'>'.esc($label).'</option>';
+}
+
+function paymentState(array $b): string
+{
+    if (!$b['paid']) return $b['status']==='accepted'?'Pa paguar':'—';
+    return $b['paid'] >= cents($b['total'])?'Paguar':'Pjesërisht';
+}
+
 function icon(string $name): string
 {
     $paths = [
+        'dashboard'=>'<path d="M3 20V10L12 3l9 7v10H3Zm4-4a5 5 0 1 1 10 0M12 16l3-4"/>',
+        'bookings'=>'<path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8M7 8h9M7 12h4"/><circle cx="18" cy="18" r="3"/>',
+        'wallet'=>'<path d="M4 7l12-5 3 5M3 7h18v14H3zM21 12h-5a2 2 0 1 0 0 4h5"/>',
+        'stats'=>'<path d="M3 3v18h18M6 15l5-5 3 3 7-8m-4 0h4v4"/>',
+        'menu'=>'<path d="M3 6h18M3 12h18M3 18h18"/>',
+        'bell'=>'<path d="M3 18h18l-2-3V10a7 7 0 0 0-14 0v5zM10 21q2 2 4 0M12 1v2"/>',
         'key' => '<path fill="currentColor" stroke="none" d="M14.5 3a6 6 0 0 0-5.7 7.9L2 17.7V22h4v-2h3v-3h2l2-2a6 6 0 1 0 1.5-12Zm2.4 6.7a1.8 1.8 0 1 1 0-3.6 1.8 1.8 0 0 1 0 3.6Z"/>',
         'logout' => '<path d="M10 4H4v16h6m3-12 4 4-4 4m-5-4h13"/>',
         'clock' => '<circle cx="12" cy="12" r="9"/><path d="M12 6v6l4 2.5"/>',
@@ -48,7 +65,7 @@ function bookingLocalTime(?string $utc): string
 function bookingUrl(string $status, int $page, ?int $id = null, string $confirm = ''): string
 {
     return '/admin/?' . http_build_query(array_filter([
-        'status' => $status, 'page' => $page > 1 ? $page : null, 'id' => $id, 'confirm' => $confirm,
+        'view'=>'bookings','q'=>adminString($_GET,'q'),'room'=>adminString($_GET,'room'),'status' => $status, 'page' => $page > 1 ? $page : null, 'id' => $id, 'confirm' => $confirm,
     ]));
 }
 
@@ -64,26 +81,13 @@ function actionLink(string $action, string $status, int $page, int $id): void
 <head>
     <meta charset="utf-8">
     <meta name="viewport" content="width=device-width, initial-scale=1">
-    <title>Rezervimet · Hostel Krujë</title>
+    <title>Paneli · Hostel Krujë</title>
     <link rel="icon" href="/assets/key.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/admin/dashboard.css">
-    <script src="/assets/admin/dashboard.js" defer></script>
+    <link rel="stylesheet" href="/assets/admin/dashboard.css?v=2">
+    <script src="/assets/admin/dashboard.js?v=2" defer></script>
 </head>
 <body>
-<div class="shell<?= $isAdmin ? '' : ' login-shell' ?>">
-    <header class="masthead">
-        <a href="/admin/" class="brand"><span class="brand-icon"><?= icon('key') ?></span><span>Hostel Krujë</span></a>
-        <?php if ($isAdmin): ?>
-        <div class="account">
-            <span class="admin-avatar" aria-hidden="true">A</span>
-            <form method="post" action="/admin/">
-                <input type="hidden" name="csrf" value="<?= esc($csrf) ?>">
-                <button type="submit" name="action" value="logout"><?= icon('logout') ?> Dil</button>
-            </form>
-        </div>
-        <?php endif ?>
-    </header>
-    <?php if (!$isAdmin): ?>
+<?php if (!$isAdmin): ?>
     <main class="login">
         <h1>Hyr në panel</h1>
         <?php if ($error): ?><p class="notice warning" role="alert"><?= esc($error) ?></p><?php endif ?>
@@ -95,79 +99,75 @@ function actionLink(string $action, string $status, int $page, int $id): void
         </form>
     </main>
     <?php else: ?>
-    <main class="dashboard">
-        <div class="intro">
-            <h1>Rezervimet</h1>
-            <p>Menaxho kërkesat për qëndrim.</p>
-        </div>
-        <ul class="stats" aria-label="Përmbledhja e rezervimeve">
-            <?php foreach (BOOKING_STATUSES as $type => $label): ?>
-            <li class="stat <?= esc($type) ?>">
-                <span class="stat-icon"><?= icon(['pending' => 'clock', 'accepted' => 'check-circle', 'rejected' => 'x-circle'][$type]) ?></span>
-                <span><?= esc($label) ?><strong><?= esc($counts[$type]) ?></strong></span>
-            </li>
-            <?php endforeach ?>
-        </ul>
-        <section class="panel requests" aria-label="Kërkesat për qëndrim">
-            <nav class="tabs" aria-label="Statusi i rezervimit">
-                <?php foreach (BOOKING_STATUSES as $type => $label): ?>
-                    <a href="<?= esc(bookingUrl($type, 1)) ?>"<?= $type === $status ? ' aria-current="page"' : '' ?>><?= esc($label) ?> <span>(<?= esc($counts[$type]) ?>)</span></a>
-                <?php endforeach ?>
-            </nav>
-            <?php if (!$bookings): ?>
-            <p class="empty">Nuk ka rezervime në këtë status.</p>
-            <?php else: ?>
-            <table aria-label="<?= esc(BOOKING_STATUSES[$status]) ?>">
-                <thead>
-                    <tr><th scope="col">Klienti</th><th scope="col">Dhoma</th><th scope="col">Datat</th><th scope="col">Totali</th><th scope="col">Veprime</th></tr>
-                </thead>
-                <tbody>
-                <?php foreach ($bookings as $booking):
-                    $id = (int) $booking['id'];
-                    $name = $booking['guest_name'];
-                    preg_match('/^\X/u', $name, $initial);
-                ?>
-                <tr>
-                    <td class="client">
-                        <a class="person" href="<?= esc(bookingUrl($status, $page, $id)) ?>">
-                            <span class="avatar tone-<?= $id % 3 ?>" aria-hidden="true"><?= esc($initial[0] ?? '?') ?></span>
-                            <strong><?= esc($name) ?></strong>
-                        </a>
-                    </td>
-                    <td class="room"><span><?= icon('bed') ?> <?= esc(ROOM_LABELS[$booking['room_type']] ?? $booking['room_type']) ?></span>
-                        <small class="guest-desktop"><?= esc($booking['guest_count']) ?> <?= (int) $booking['guest_count'] === 1 ? 'person' : 'persona' ?></small></td>
-                    <td class="dates"><span><?= icon('calendar') ?> <?= esc(dateRange($booking)) ?></span>
-                        <small class="guest-mobile"><?= icon('guests') ?> <?= esc($booking['guest_count']) ?> <?= (int) $booking['guest_count'] === 1 ? 'person' : 'persona' ?></small></td>
-                    <td class="total"><span><?= icon('coins') ?> <strong><?= esc(euros($booking['total'])) ?></strong></span></td>
-                    <td class="actions">
-                        <?php foreach (bookingActions($booking) as $action): ?>
-                        <?php actionLink($action, $status, $page, $id) ?>
-                        <?php endforeach ?>
-                        <?php if ($booking['status'] !== 'pending'): ?>
-                        <a class="email-state <?= esc($booking['email_status']) ?>" href="<?= esc(bookingUrl($status, $page, $id)) ?>">
-                            <?= esc(EMAIL_STATUSES[$booking['email_status']]) ?>
-                        </a>
-                        <?php endif ?>
-                    </td>
-                </tr>
-                <?php endforeach ?>
-                </tbody>
-            </table>
+    <aside id="sidebar">
+        <a class="brand" href="/admin/">
+            <svg viewBox="0 0 90 43" aria-hidden="true"><path fill="white" d="M31 25V2h6v5h5V2h6v5h5V2h6v23L45 13z"/>
+            <path stroke="white" stroke-width="2.5" fill="none" d="M2 40l18-15 8 7m-7 7 24-23 24 23m-7-7 8-7 18 15"/></svg>
+            Hostel Krujë<small>Paneli i administrimit v2</small>
+        </a>
+        <nav><?php foreach (SECTIONS as $key=>$label): ?>
+            <a href="?view=<?= $key ?>" <?= $view===$key?'aria-current="page"':'' ?>><?= icon($key==='cash'?'coins':$key) ?><?= $label ?>
+            <?php if ($key==='bookings' && $pending): ?><b><?= $pending ?></b><?php endif ?></a>
+        <?php endforeach ?></nav>
+        <div class="account"><b>AD</b><div>Administrator<small><?= esc(config()['admin_username']) ?></small></div></div>
+    </aside>
+    <main class="workspace">
+        <header>
+            <button id="menu" aria-label="Menuja" aria-controls="sidebar" aria-expanded="true"><?= icon('menu') ?></button>
+            <h1><?= SECTIONS[$view] ?></h1>
+            <?php if (in_array($view,['dashboard','stats'],true)): ?>
+            <details class="period"><summary><?= icon('calendar') ?>
+                <?php [$from,$until] = bounds($date,$period); $last = $until->modify('-1 day'); ?>
+                <?= match($period){'day'=>$date->format('d.m.Y'),'year'=>'Viti '.$date->format('Y'),
+                    default=>($day===date('Y-m-d')?'Ky muaj ':'').'('.'1 – '.$last->format('j').' '.MONTHS[$date->format('n')].', '.$date->format('Y').')'} ?> ⌄
+            </summary>
+            <form class="panel">
+                <input type="hidden" name="view" value="<?= $view ?>">
+                <label>Periudha<select name="period"><?php options(['day'=>'Ditë','month'=>'Muaj','year'=>'Vit'],$period) ?></select></label>
+                <label>Data<input type="date" name="day" required value="<?= $day ?>"></label>
+                <button>Shfaq</button>
+            </form></details>
             <?php endif ?>
-            <?php if ($lastPage > 1): ?>
-            <nav class="pagination" aria-label="Faqet e listës">
-                <?php if ($page > 1): ?><a href="<?= esc(bookingUrl($status, $page - 1)) ?>">Mbrapa</a><?php endif ?>
-                <span>Faqja <?= esc($page) ?> nga <?= esc($lastPage) ?></span>
-                <?php if ($page < $lastPage): ?><a href="<?= esc(bookingUrl($status, $page + 1)) ?>">Përpara</a><?php endif ?>
-            </nav>
+            <a class="bell" href="?view=bookings&amp;status=pending" aria-label="<?= $pending ?> rezervime në pritje"><?= icon('bell') ?><?= $pending?'<i></i>':'' ?></a>
+            <form method="post" action="/admin/">
+                <input type="hidden" name="csrf" value="<?= esc($csrf) ?>">
+                <button name="action" value="logout" title="Dil" aria-label="Dil"><?= icon('logout') ?></button>
+            </form>
+        </header>
+        <div class="content">
+        <?php if ($view==='bookings'): ?>
+        <section class="panel">
+            <form class="filters">
+                <input type="hidden" name="view" value="bookings">
+                <label>Kërko<input name="q" maxlength="100" placeholder="Emri, emaili ose referenca" value="<?= esc($q) ?>"></label>
+                <label>Statusi<select name="status"><option value="">Të gjitha</option><?php options(BOOKING_STATUSES,$status) ?></select></label>
+                <label>Dhoma<select name="room"><option value="">Të gjitha</option><?php options(ROOM_LABELS,$room) ?></select></label>
+                <button>Kërko</button>
+            </form>
+            <?php if (!$bookings): ?><p class="empty">Nuk ka rezervime për këto kritere.</p><?php else: ?>
+            <table><thead><tr><th>Klienti</th><th>Dhoma</th><th>Qëndrimi</th><th>Totali</th><th>Statusi</th><th>Veprimet</th></tr></thead>
+            <tbody><?php foreach ($bookings as $b): ?>
+                <tr><td><strong><?= esc($b['guest_name']) ?></strong><small><?= esc($b['reference']) ?></small></td>
+                <td><?= roomName($b) ?><small><?= $b['guest_count'] ?> veta</small></td>
+                <td><?= dateRange($b) ?></td><td><?= euros($b['total']) ?><small><?= paymentState($b) ?></small></td>
+                <td><?= BOOKING_STATUSES[stayState($b)] ?><small><?= $b['status']==='cancelled'?'':EMAIL_STATUSES[$b['email_status']] ?></small></td>
+                <td><a class="button" href="<?= esc(bookingUrl($status,$page,$b['id'])) ?>">Hap</a></td></tr>
+            <?php endforeach ?></tbody></table>
+            <div class="filters"><?php if ($page>1): ?><a href="<?= esc(bookingUrl($status,$page-1)) ?>">← Mbrapa</a><?php endif ?>
+            <?= $page ?> / <?= $lastPage ?>
+            <?php if ($page<$lastPage): ?><a href="<?= esc(bookingUrl($status,$page+1)) ?>">Përpara →</a><?php endif ?></div>
             <?php endif ?>
         </section>
+        <?php elseif ($view==='calendar' || $view==='cash'): require __DIR__.'/register-view.php';
+        else: require __DIR__.'/stats-view.php'; endif ?>
+        </div>
     </main>
-    <?php if ($detail):
+    <?php if ($view==="bookings" && $detail):
         $id = (int) $detail['id'];
         $back = bookingUrl($status, $page);
         $return = $confirm ? bookingUrl($status, $page, $id) : $back;
         $actions = bookingActions($detail);
+        $due = cents($detail['total']) - $detail['paid'];
     ?>
     <div class="overlay">
         <dialog open class="detail-dialog" aria-labelledby="detail-title">
@@ -175,6 +175,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
             <a class="dismiss" href="<?= esc($return) ?>" aria-label="Mbyll"><?= icon('x') ?></a>
             <h2 id="detail-title"><?= esc(ACTION_LABELS[$confirm]) ?>?</h2>
             <p><?= esc($detail['guest_name']) ?> · <?= esc($detail['reference']) ?></p>
+            <p><?= roomName($detail) ?> · <?= $detail['guest_count'] ?> veta · <?= dateRange($detail) ?> · <?= euros($detail['total']) ?></p>
             <?php if (in_array($confirm, ['accept', 'reject'], true)): ?>
             <p>Vendimi do të ruhet dhe klientit do t’i dërgohet një email.</p>
             <?php endif ?>
@@ -182,6 +183,23 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <input type="hidden" name="csrf" value="<?= esc($csrf) ?>">
                 <input type="hidden" name="id" value="<?= esc($id) ?>">
                 <input type="hidden" name="attempt" value="<?= esc($detail['email_attempts']) ?>">
+                <input type="hidden" name="revision" value="<?= $detail['revision'] ?>">
+                <?php if ($confirm==='edit'): ?>
+                    <label>Klienti<input name="name" value="<?= esc($detail['guest_name']) ?>" maxlength="100" required></label>
+                    <label>Emaili<input name="email" type="email" value="<?= esc($detail['guest_email']) ?>" maxlength="254" required></label>
+                    <label>Dhoma<select name="room"><?php options(ROOM_LABELS,$detail['room_type']) ?></select></label>
+                    <label>Numri për dhomë private<select name="number"><?php options([0=>'Automatikisht',1=>'1',2=>'2',3=>'3'],(string)$detail['private_room']) ?></select></label>
+                    <label>Persona<input name="guests" type="number" min="1" max="6" value="<?= $detail['guest_count'] ?>" required></label>
+                    <label>Mbërritja<input name="check_in" type="date" value="<?= $detail['check_in'] ?>" required></label>
+                    <label>Largimi<input name="check_out" type="date" value="<?= $detail['check_out'] ?>" required></label>
+                    <p>Totali rillogaritet. Ndryshimi nuk dërgon email.</p>
+                <?php elseif ($confirm==='pay' || $confirm==='full'): ?>
+                    <p>Mbeten <?= money($due) ?>. Konfirmo vetëm paratë e marra në dorë.</p>
+                    <input type="hidden" name="key" value="<?= bin2hex(random_bytes(32)) ?>">
+                    <?php if ($confirm==='pay'): ?><label>Shuma në euro<input name="amount" inputmode="decimal" required></label><?php endif ?>
+                <?php elseif ($confirm==='cancel'): ?>
+                    <p>Pagesat e regjistruara ruhen. Anulimi nuk dërgon email.</p>
+                <?php endif ?>
                 <?php if (str_starts_with($confirm, 'verified-')): ?>
                 <p>Kontrollo regjistrin e emailit transaksional në Brevo me referencën <strong><?= esc($detail['reference']) ?></strong> dhe adresën <?= esc($detail['guest_email']) ?>.</p>
                 <label class="verify">
@@ -194,7 +212,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <div class="dialog-buttons">
                     <a class="button" href="<?= esc($return) ?>">Anulo</a>
                     <button class="button <?= esc($confirm) ?>" type="submit" name="action" value="<?= esc($confirm) ?>">
-                        <?= esc(ACTION_LABELS[$confirm]) ?>
+                        <?= $confirm==='edit'?'Ruaj ndryshimet':esc(ACTION_LABELS[$confirm]) ?>
                     </button>
                 </div>
             </form>
@@ -205,19 +223,28 @@ function actionLink(string $action, string $status, int $page, int $id): void
             <?php foreach ([
                 'Referenca' => $detail['reference'],
                 'Emaili' => $detail['guest_email'],
-                'Dhoma' => ROOM_LABELS[$detail['room_type']] ?? $detail['room_type'],
+                'Dhoma' => roomName($detail),
                 'Persona' => $detail['guest_count'],
                 'Mbërritja' => $detail['check_in'], 'Largimi' => $detail['check_out'],
                 'Net' => $detail['nights'],
                 'Tarifa për natë' => euros($detail['nightly_rate']) . ($detail['room_type'] === 'private' ? ' për dhomë' : ' për shtrat'),
                 'Totali' => euros($detail['total']),
-                'Statusi' => BOOKING_STATUSES[$detail['status']],
+                'Statusi' => BOOKING_STATUSES[stayState($detail)],
+                'Pagesa'=>paymentState($detail),
+                'Paguar'=>money($detail['paid']),
+                'Për t’u paguar'=>$detail['status']==='accepted'?money($due):'—',
+                'Hyrja'=>bookingLocalTime($detail['arrived_at']),
+                'Dalja'=>bookingLocalTime($detail['departed_at']),
+                'Anulimi'=>bookingLocalTime($detail['cancelled_at']),
                 'Kërkesa u dërgua' => bookingLocalTime($detail['submitted_at']),
                 'Vendimi u mor' => bookingLocalTime($detail['decided_at']),
                 'Emaili i vendimit' => EMAIL_STATUSES[$detail['email_status']],
                 'Tentativa e fundit' => bookingLocalTime($detail['email_attempted_at']),
             ] as $label => $value): ?>
                 <dt><?= esc($label) ?></dt><dd><?= esc($value) ?></dd>
+            <?php endforeach ?>
+            <?php foreach (queryAdmin($db,'SELECT recorded_at,cents FROM cash_entries WHERE booking_id=? ORDER BY id',[$id]) as $entry): ?>
+                <dt><?= bookingLocalTime($entry['recorded_at']) ?></dt><dd>+ <?= money($entry['cents']) ?></dd>
             <?php endforeach ?>
             </dl>
             <?php if ($detail['email_status'] === 'submitted'): ?>
@@ -236,6 +263,5 @@ function actionLink(string $action, string $status, int $page, int $id): void
     </div>
     <?php endif ?>
     <?php endif ?>
-</div>
 </body>
 </html>
