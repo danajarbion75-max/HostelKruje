@@ -173,3 +173,47 @@ dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px
 }
 
 @media(max-width:380px){.figure>span{width:26px}.figure strong{font-size:16px}.cards article{padding:8px}.figure{gap:4px}}
+
+/* The statistics page shares the dashboard markup. Scope to the active navigation link. */
+@media (max-width:735px) {
+  #sidebar:has(a[href="?view=dashboard"][aria-current="page"]) + .workspace {
+    & header {min-height:0;padding:2px 10px 6px;gap:0 6px}
+    & h1 {font-size:18px;letter-spacing:-.4px}
+    & header button, & .bell {width:38px;min-height:38px;place-items:center}
+    & header .icon {width:20px;height:20px}
+    & .bell i {top:5px;right:5px;width:10px;height:10px}
+    & .period summary {min-height:32px;padding:3px 8px;gap:8px;font-size:12px;border-radius:8px}
+    & summary .icon {width:16px;height:16px}
+    & .period form {top:35px;padding:10px;gap:8px}
+    & .content {padding:9px 10px;gap:9px}
+    & .panel {border:1px solid var(--line);border-radius:9px;box-shadow:none}
+    & .cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
+    & .cards article {grid-column:auto;padding:5px 7px;display:grid;align-content:center}
+    & .figure {gap:6px;font-size:clamp(11px,3vw,12px);line-height:1.25;letter-spacing:-.2px}
+    & .figure>span {width:28px}
+    & .figure .icon {width:24px;height:24px}
+    & .figure strong {margin-top:1px;font-size:16px;line-height:1.15;letter-spacing:-.35px}
+    & article small:not(:has(b)) {display:none}
+    & article small, & article small b {min-height:0;margin-top:2px;font-size:11px;line-height:1.2}
+    & article progress {height:4px;margin:3px 0 0}
+    & .charts {gap:9px}
+    & .charts section {padding:10px}
+    & .charts h2 {margin:0 0 7px;font-size:15px;line-height:1.25;letter-spacing:-.35px}
+    & .charts section:first-child {padding-bottom:21px}
+    & .legend {font-size:11px;gap:6px;margin:4px 0}
+    & .legend i {width:10px;height:10px}
+    & .plot {height:119px;gap:5px;line-height:1.15}
+    & .bars svg {margin-bottom:4px}
+    & .bars small {font-size:10px}
+    & .split {margin:0;gap:12px;font-size:12px}
+    & .ring {width:min(41%,133px)}
+    & .ring strong {margin:0;font-size:18px}
+    & .key {margin:6px 0;gap:5px}
+    & .key svg {flex:none;width:10px;height:10px}
+    & .room {margin:0;min-height:27px;font-size:12px;gap:7px}
+    & .room progress {height:7px;min-width:0}
+    & .room span {width:92px}
+    & .room b {min-width:44px}
+    & .empty {margin:0;padding:16px 4px;font-size:12px}
+  }
+}
