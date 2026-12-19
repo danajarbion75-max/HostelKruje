@@ -5,7 +5,7 @@ if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData)
   const poster = document.querySelector('.reel img');
   const toggle = document.querySelector('.reel button');
   const caption = document.querySelector('.postcard figcaption span');
-  const scenes = [caption.textContent, 'Krujë Castle', 'The rooftop bar', 'Sunset in Krujë'];
+  const posterCaption = caption.textContent;
   const motion = window.matchMedia('(prefers-reduced-motion: no-preference)');
   let inView = false;
   let pausedByGuest = false;
@@ -13,20 +13,14 @@ if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData)
   function showPoster() {
     poster.hidden = false;
     toggle.hidden = true;
-    caption.textContent = scenes[0];
-  }
-
-  function updateCaption() {
-    // The 16-second film dissolves between scenes over the last 0.75s of each shot.
-    const scene = Math.floor((film.currentTime + .375) / 4) % scenes.length;
-    if (poster.hidden && caption.textContent !== scenes[scene]) caption.textContent = scenes[scene];
+    caption.textContent = posterCaption;
   }
 
   function showFilm() {
     if (!motion.matches) return;
     poster.hidden = true;
     toggle.hidden = false;
-    updateCaption();
+    caption.textContent = 'Krujë, Albania';
   }
 
   function updatePlayback() {
@@ -43,7 +37,6 @@ if (film && 'IntersectionObserver' in window && !navigator.connection?.saveData)
   }
 
   film.addEventListener('playing', showFilm);
-  film.addEventListener('timeupdate', updateCaption);
   film.addEventListener('error', showPoster);
   toggle.addEventListener('click', () => {
     pausedByGuest = !pausedByGuest;

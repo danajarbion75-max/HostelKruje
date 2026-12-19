@@ -6,7 +6,7 @@ See [Namecheap installation](INSTALL.md) for hosting, database, administrator an
 
 ## Homepage film
 
-The silent loop in `assets/kruje.mp4` uses four photos from `img/` in order, each with four seconds of screen time. They are `bovilla.webp`, `header.jpg`, `3J5A9595.JPG.jpg` and `3J5A9593.JPG.jpg`. If you replace the film, update the scene names and timing in `assets/site.js`. The optimized Lake Bovilla photo doubles as the fallback when playback is unavailable.
+The homepage plays `assets/36122.mp4` as a muted loop. The optimized Lake Bovilla photo is the fallback when playback is unavailable or disabled by a visitor's motion preference.
 
 ## Booking rules
 

@@ -73,8 +73,8 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
                 <div class="reel">
                     <img src="/img/optimized/bovilla.webp" width="1000" height="750" fetchpriority="high"
                          alt="Turquoise Lake Bovilla surrounded by green mountains">
-                    <video data-src="/assets/kruje.mp4" muted loop playsinline preload="none" disablepictureinpicture
-                           aria-label="Lake Bovilla, Krujë Castle and the hostel rooftop at sunset"></video>
+                    <video data-src="/assets/36122.mp4" muted loop playsinline preload="none" disablepictureinpicture
+                           aria-label="Scenes from Krujë and Hostel Krujë"></video>
                     <button type="button" hidden aria-label="Pause the film"></button>
                 </div>
                 <figcaption>
