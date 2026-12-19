@@ -52,14 +52,30 @@ function registerTotals(PDO $db, DateTimeImmutable $start, DateTimeImmutable $en
     return $result;
 }
 
+// Decisions are stored in UTC. Use local calendar boundaries even across DST.
+// Current totals are authoritative, so edits and cancellations restate the original period.
+function acceptedRevenue(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): PDOStatement
+{
+    $utc = new DateTimeZone('UTC');
+    return queryAdmin($db,"SELECT decided_at, room_type, private_room, total FROM bookings
+        WHERE status='accepted' AND decided_at>=? AND decided_at<?",
+        [$start->setTimezone($utc)->format('Y-m-d H:i:s'),$end->setTimezone($utc)->format('Y-m-d H:i:s')]);
+}
+
 function summary(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): array
 {
     $days = $start->diff($end)->days;
     $rooms = array_fill_keys(array_keys(ROOM_NAMES),0);
     $counts = array_fill_keys(array_keys(BOOKING_STATUSES),0);
-    $guests = $nights = $accepted = $expected = 0;
-    $rows = queryAdmin($db,'SELECT b.status,b.room_type,b.private_room,b.arrived_at,b.departed_at,b.guest_count,b.nights,b.total,
-        b.check_in,b.check_out,'.PAID_SQL.' AS paid FROM bookings b
+    $guests = $nights = $accepted = 0;
+    $roomRevenue = $rooms;
+    foreach (acceptedRevenue($db,$start,$end) as $booking) {
+        $key = $booking['private_room'] ?: $booking['room_type'];
+        $roomRevenue[$key] = ($roomRevenue[$key] ?? 0) + cents($booking['total']);
+    }
+    $revenue = array_sum($roomRevenue);
+    $rows = queryAdmin($db,'SELECT b.status,b.room_type,b.private_room,b.arrived_at,b.departed_at,b.guest_count,b.nights,
+        b.check_in,b.check_out FROM bookings b
         WHERE check_in<? AND check_out>?',[$end->format('Y-m-d'),$start->format('Y-m-d')]);
     foreach ($rows as $b) {
         $counts[stayState($b)]++;
@@ -67,7 +83,6 @@ function summary(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): arr
         $accepted++;
         $guests += $b['guest_count'];
         $nights += $b['nights'];
-        $expected += max(0,cents($b['total'])-$b['paid']);
         $key = $b['private_room'] ?: $b['room_type'];
         $first = max($start,new DateTimeImmutable($b['check_in']));
         $last = min($end,new DateTimeImmutable(reservedEnd($b)));
@@ -77,8 +92,7 @@ function summary(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): arr
     $occupancy = round(array_sum($rooms)*100/($days*array_sum(INVENTORY)),1);
     $average = $accepted ? round($nights/$accepted,1) : null;
     $total = array_sum($counts);
-    [$cash,$expenses] = registerTotals($db,$start,$end);
-    return compact('days','counts','rooms','guests','expected','occupancy','average','total','cash','expenses','accepted');
+    return compact('days','counts','rooms','guests','roomRevenue','occupancy','average','total','revenue','accepted');
 }
 
 function chartData(PDO $db, DateTimeImmutable $date, string $period): array
@@ -97,9 +111,15 @@ function chartData(PDO $db, DateTimeImmutable $date, string $period): array
     for ($d=$start; $d<$end; $d=$d->modify('+1 '.$step)) {
         $chart[substr($d->format('Y-m-d'),0,$size)] = [0,0,$size===10?$d->format('d.m'):MONTHS[$d->format('n')]];
     }
-    $rows = queryAdmin($db,"SELECT LEFT(business_day,$size) AS bucket,booking_id IS NULL AS expense,SUM(cents) AS total
-        FROM cash_entries WHERE business_day>=? AND business_day<? GROUP BY LEFT(business_day,$size),booking_id IS NULL",
+    $utc = new DateTimeZone('UTC');
+    foreach (acceptedRevenue($db,$start,$end) as $booking) {
+        $local = (new DateTimeImmutable($booking['decided_at'],$utc))->setTimezone($start->getTimezone());
+        $bucket = $local->format($size===10?'Y-m-d':'Y-m');
+        $chart[$bucket][0] += cents($booking['total']);
+    }
+    $rows = queryAdmin($db,"SELECT LEFT(business_day,$size) AS bucket,SUM(cents) AS total
+        FROM cash_entries WHERE booking_id IS NULL AND business_day>=? AND business_day<? GROUP BY LEFT(business_day,$size)",
         [$start->format('Y-m-d'),$end->format('Y-m-d')]);
-    foreach ($rows as $r) $chart[$r['bucket']][$r['expense']] = (int)$r['total'];
+    foreach ($rows as $r) $chart[$r['bucket']][1] = (int)$r['total'];
     return $chart;
 }

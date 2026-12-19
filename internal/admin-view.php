@@ -36,21 +36,16 @@ function icon(string $name): string
 
 function dateRange(array $booking): string
 {
-    $months = [1 => 'janar', 'shkurt', 'mars', 'prill', 'maj', 'qershor', 'korrik', 'gusht', 'shtator', 'tetor', 'nëntor', 'dhjetor'];
-    $in = new DateTimeImmutable($booking['check_in']);
-    $out = new DateTimeImmutable($booking['check_out']);
-    $start = $in->format('j');
-    if ($in->format('Y-m') !== $out->format('Y-m')) {
-        $start .= ' ' . $months[(int) $in->format('n')];
-        if ($in->format('Y') !== $out->format('Y')) {
-            $start .= ' ' . $in->format('Y');
-        }
+    return date('d.m.Y',strtotime($booking['check_in'])) . ' – ' . date('d.m.Y',strtotime($booking['check_out']));
+}
+
+function detailRows(array $rows): void
+{
+    echo '<dl>';
+    foreach ($rows as $label=>$value) {
+        echo '<dt>'.esc($label).'</dt><dd>'.esc($value).'</dd>';
     }
-    $end = $out->format('j') . ' ' . $months[(int) $out->format('n')];
-    if ($out->format('Y') !== date('Y')) {
-        $end .= ' ' . $out->format('Y');
-    }
-    return $start . '–' . $end;
+    echo '</dl>';
 }
 
 function bookingLocalTime(?string $utc): string
@@ -83,7 +78,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Paneli · Hostel Krujë</title>
     <link rel="icon" href="/assets/key.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/admin/dashboard.css?v=2">
+    <link rel="stylesheet" href="/assets/admin/dashboard.css?v=3">
     <script src="/assets/admin/dashboard.js?v=2" defer></script>
 </head>
 <body>
@@ -103,7 +98,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
         <a class="brand" href="/admin/">
             <svg viewBox="0 0 90 43" aria-hidden="true"><path fill="white" d="M31 25V2h6v5h5V2h6v5h5V2h6v23L45 13z"/>
             <path stroke="white" stroke-width="2.5" fill="none" d="M2 40l18-15 8 7m-7 7 24-23 24 23m-7-7 8-7 18 15"/></svg>
-            Hostel Krujë<small>Paneli i administrimit v2</small>
+            Hostel Krujë
         </a>
         <nav><?php foreach (SECTIONS as $key=>$label): ?>
             <a href="?view=<?= $key ?>" <?= $view===$key?'aria-current="page"':'' ?>><?= icon($key==='cash'?'coins':$key) ?><?= $label ?>
@@ -170,7 +165,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
         $due = cents($detail['total']) - $detail['paid'];
     ?>
     <div class="overlay">
-        <dialog open class="detail-dialog" aria-labelledby="detail-title">
+        <dialog open class="detail-dialog<?= $confirm ? '' : ' reservation' ?>" aria-labelledby="detail-title">
             <?php if ($confirm): ?>
             <a class="dismiss" href="<?= esc($return) ?>" aria-label="Mbyll"><?= icon('x') ?></a>
             <h2 id="detail-title"><?= esc(ACTION_LABELS[$confirm]) ?>?</h2>
@@ -217,36 +212,52 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 </div>
             </form>
             <?php else: ?>
-            <a class="dismiss" href="<?= esc($back) ?>" aria-label="Mbyll"><?= icon('x') ?></a>
-            <h2 id="detail-title"><?= esc($detail['guest_name']) ?></h2>
-            <dl>
-            <?php foreach ([
-                'Referenca' => $detail['reference'],
-                'Emaili' => $detail['guest_email'],
-                'Dhoma' => roomName($detail),
-                'Persona' => $detail['guest_count'],
-                'Mbërritja' => $detail['check_in'], 'Largimi' => $detail['check_out'],
-                'Net' => $detail['nights'],
-                'Tarifa për natë' => euros($detail['nightly_rate']) . ($detail['room_type'] === 'private' ? ' për dhomë' : ' për shtrat'),
-                'Totali' => euros($detail['total']),
-                'Statusi' => BOOKING_STATUSES[stayState($detail)],
-                'Pagesa'=>paymentState($detail),
-                'Paguar'=>money($detail['paid']),
-                'Për t’u paguar'=>$detail['status']==='accepted'?money($due):'—',
-                'Hyrja'=>bookingLocalTime($detail['arrived_at']),
-                'Dalja'=>bookingLocalTime($detail['departed_at']),
-                'Anulimi'=>bookingLocalTime($detail['cancelled_at']),
-                'Kërkesa u dërgua' => bookingLocalTime($detail['submitted_at']),
-                'Vendimi u mor' => bookingLocalTime($detail['decided_at']),
-                'Emaili i vendimit' => EMAIL_STATUSES[$detail['email_status']],
-                'Tentativa e fundit' => bookingLocalTime($detail['email_attempted_at']),
-            ] as $label => $value): ?>
-                <dt><?= esc($label) ?></dt><dd><?= esc($value) ?></dd>
-            <?php endforeach ?>
-            <?php foreach (queryAdmin($db,'SELECT recorded_at,cents FROM cash_entries WHERE booking_id=? ORDER BY id',[$id]) as $entry): ?>
-                <dt><?= bookingLocalTime($entry['recorded_at']) ?></dt><dd>+ <?= money($entry['cents']) ?></dd>
-            <?php endforeach ?>
-            </dl>
+            <div class="dialog-top">
+                <h2 id="detail-title"><?= esc($detail['reference']) ?></h2>
+                <span class="badge"><?= BOOKING_STATUSES[stayState($detail)] ?></span>
+                <a class="dismiss" href="<?= esc($back) ?>" aria-label="Mbyll"><?= icon('x') ?></a>
+            </div>
+            <div class="detail-grid">
+                <section>
+                    <h3>Klienti</h3>
+                    <?php detailRows(['Emri'=>$detail['guest_name'],'Emaili'=>$detail['guest_email']]); ?>
+                </section>
+                <section>
+                    <h3>Rezervimi</h3>
+                    <?php detailRows([
+                        'Dhoma'=>roomName($detail), 'Persona'=>$detail['guest_count'],
+                        'Mbërritja'=>date('d.m.Y',strtotime($detail['check_in'])),
+                        'Largimi'=>date('d.m.Y',strtotime($detail['check_out'])),
+                        'Net'=>$detail['nights'],
+                        'Tarifa për natë'=>euros($detail['nightly_rate']).($detail['room_type']==='private'?' për dhomë':' për shtrat'),
+                    ]); ?>
+                </section>
+                <section>
+                    <h3>Pagesat <span class="badge"><?= paymentState($detail) ?></span></h3>
+                    <div class="amounts">
+                        <div>Totali<b><?= euros($detail['total']) ?></b></div>
+                        <div>Paguar<b><?= money($detail['paid']) ?></b></div>
+                        <div>Mbeten<b><?= $detail['status']==='accepted'?money($due):'—' ?></b></div>
+                    </div>
+                    <dl>
+                    <?php foreach (queryAdmin($db,'SELECT recorded_at,cents FROM cash_entries WHERE booking_id=? ORDER BY id',[$id]) as $entry): ?>
+                        <dt><?= bookingLocalTime($entry['recorded_at']) ?></dt><dd>+ <?= money($entry['cents']) ?></dd>
+                    <?php endforeach ?>
+                    </dl>
+                </section>
+                <section>
+                    <h3>Historiku i rezervimit</h3>
+                    <?php detailRows([
+                        'Kërkesa'=>bookingLocalTime($detail['submitted_at']),
+                        'Vendimi'=>bookingLocalTime($detail['decided_at']),
+                        'Hyrja'=>bookingLocalTime($detail['arrived_at']),
+                        'Dalja'=>bookingLocalTime($detail['departed_at']),
+                        'Anulimi'=>bookingLocalTime($detail['cancelled_at']),
+                        'Emaili i vendimit'=>EMAIL_STATUSES[$detail['email_status']],
+                        'Tentativa e fundit'=>bookingLocalTime($detail['email_attempted_at']),
+                    ]); ?>
+                </section>
+            </div>
             <?php if ($detail['email_status'] === 'submitted'): ?>
                 <p class="notice">Pranimi nga Brevo nuk konfirmon dorëzimin te klienti.</p>
             <?php elseif ($detail['email_status'] === 'failed'): ?>
