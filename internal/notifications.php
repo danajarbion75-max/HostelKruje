@@ -117,13 +117,13 @@ function notifyBooking(PDO $db, int $id, int $attempt, string $action, ?callable
         };
         if ($action === 'verified-submitted') {
             $stmt = $db->prepare("UPDATE bookings SET email_status = 'submitted'
-                WHERE id = ? AND status <> 'pending' AND email_status = ? AND email_attempts = ?");
+                WHERE id = ? AND status IN ('accepted','rejected') AND email_status = ? AND email_attempts = ?");
             $stmt->execute([$id, $expected, $attempt]);
             return;
         }
         $stmt = $db->prepare("UPDATE bookings SET email_status = 'sending',
             email_attempts = email_attempts + 1, email_attempted_at = UTC_TIMESTAMP()
-            WHERE id = ? AND status <> 'pending' AND email_status = ? AND email_attempts = ?");
+            WHERE id = ? AND status IN ('accepted','rejected') AND email_status = ? AND email_attempts = ?");
         $stmt->execute([$id, $expected, $attempt]);
         if ($stmt->rowCount() !== 1) {
             return;

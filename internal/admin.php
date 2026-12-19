@@ -4,7 +4,11 @@ declare(strict_types=1);
 require_once __DIR__ . '/../requests.php';
 require_once __DIR__ . '/notifications.php';
 
-const BOOKING_STATUSES = ['pending' => 'Në pritje', 'accepted' => 'Pranuar', 'rejected' => 'Refuzuar'];
+require_once __DIR__ . '/operations.php';
+require_once __DIR__ . '/reports.php';
+
+const SECTIONS = ['dashboard'=>'Dashboard','bookings'=>'Rezervimet','calendar'=>'Kalendari','cash'=>'Financat','stats'=>'Statistikat'];
+const BOOKING_STATUSES = ['pending' => 'Në pritje', 'accepted' => 'Pranuar', 'rejected' => 'Refuzuar', 'cancelled'=>'Anuluar','present'=>'Në hostel','completed'=>'Përfunduar'];
 const ROOM_LABELS = ['dorm-men' => 'Dorm meshkuj', 'dorm-women' => 'Dorm femra', 'private' => 'Dhomë private'];
 const EMAIL_STATUSES = [
     'none' => 'Në pritje të vendimit',
@@ -15,6 +19,8 @@ const EMAIL_STATUSES = [
     'uncertain' => 'Kërkon verifikim në Brevo',
 ];
 const ACTION_LABELS = [
+    'edit'=>'Ndrysho', 'arrive'=>'Regjistro mbërritjen', 'depart'=>'Regjistro largimin',
+    'pay'=>'Shto pagesë', 'full'=>'Paguaj të gjithë shumën e mbetur', 'cancel'=>'Anulo rezervimin',
     'accept' => 'Prano', 'reject' => 'Refuzo', 'send' => 'Dërgo emailin',
     'retry' => 'Riprovo dërgimin', 'verified-retry' => 'Riprovo pas verifikimit',
     'verified-submitted' => 'Shëno si pranuar nga Brevo',
@@ -57,7 +63,7 @@ function positiveId(mixed $value): ?int
 
 function adminBooking(PDO $db, int $id): array
 {
-    $stmt = $db->prepare('SELECT * FROM bookings WHERE id = ?');
+    $stmt = $db->prepare('SELECT b.*,'.PAID_SQL.' AS paid FROM bookings b WHERE id = ?');
     $stmt->execute([$id]);
     $booking = $stmt->fetch();
     if (!$booking) {
@@ -68,17 +74,28 @@ function adminBooking(PDO $db, int $id): array
 
 function bookingActions(array $booking): array
 {
-    if ($booking['status'] === 'pending') {
-        return ['accept', 'reject'];
+    if ($booking['status'] === 'cancelled') return [];
+    if ($booking['status'] === 'pending') return ['accept','reject','edit','cancel'];
+    $actions = [];
+    if ($booking['status'] === 'accepted') {
+        if (!$booking['arrived_at']) {
+            if (!in_array($booking['email_status'],['sending','queued'],true)) {
+                $actions = ['edit','cancel'];
+            }
+            if ($booking['check_in'] <= date('Y-m-d') && date('Y-m-d') < $booking['check_out']) $actions[] = 'arrive';
+        } elseif (!$booking['departed_at']) {
+            $actions[] = 'depart';
+        }
+        if ($booking['paid'] < cents($booking['total'])) array_push($actions,'pay','full');
     }
-    return match ($booking['email_status']) {
+    return array_merge($actions, match ($booking['email_status']) {
         'queued' => ['send'],
         'failed' => ['retry'],
         'uncertain' => ['verified-retry', 'verified-submitted'],
         'sending' => strtotime($booking['email_attempted_at'] . ' UTC') <= time() - 120
             ? ['verified-retry', 'verified-submitted'] : [],
         default => [],
-    };
+    });
 }
 
 function runAdmin(?callable $transport = null): void
@@ -166,52 +183,43 @@ function runAdmin(?callable $transport = null): void
         $db = db();
         if ($post) {
             $id = positiveId($_POST['id'] ?? null);
-            if (!$id || !isset(ACTION_LABELS[$action])) {
-                adminError(400, 'Veprimi nuk është i vlefshëm.');
+            try {
+                if ($action === 'expense') {
+                    recordCash($db,null);
+                    adminRedirect('/admin/?view=cash');
+                }
+                if (!$id || !isset(ACTION_LABELS[$action])) adminError(400,'Veprim i pavlefshëm.');
+                if (in_array($action,['send','retry','verified-retry','verified-submitted'],true)) {
+                    $booking = adminBooking($db,$id);
+                    $attempt = filter_var($_POST['attempt'] ?? null,FILTER_VALIDATE_INT,['options'=>['min_range'=>0]]);
+                    if ($attempt === false || !in_array($action,bookingActions($booking),true)
+                        || (str_starts_with($action,'verified-') && adminString($_POST,'verified') !== 'yes')) {
+                        adminError(400,'Kontrollo gjendjen e dërgimit në Brevo.');
+                    }
+                    notifyBooking($db,$id,$attempt,$action,$transport);
+                } else {
+                    changeBooking($db,$id,$action);
+                    if (in_array($action,['accept','reject'],true)) notifyBooking($db,$id,0,'send',$transport);
+                }
+            } catch (DomainException $e) {
+                adminError(409,$e->getMessage());
             }
-            $booking = adminBooking($db, $id);
-            if (in_array($action, ['accept', 'reject'], true)) {
-                $status = $action === 'accept' ? 'accepted' : 'rejected';
-                $stmt = $db->prepare("UPDATE bookings SET status = ?, decided_at = UTC_TIMESTAMP(), email_status = 'queued'
-                    WHERE id = ? AND status = 'pending'");
-                $stmt->execute([$status, $id]);
-                if ($stmt->rowCount() === 1) {
-                    notifyBooking($db, $id, 0, 'send', $transport);
-                }
-            } elseif (in_array($action, bookingActions($booking), true)) {
-                $attempt = filter_var($_POST['attempt'] ?? null, FILTER_VALIDATE_INT, ['options' => ['min_range' => 0]]);
-                if ($attempt === false) {
-                    adminError(400, 'Rifresko faqen dhe provo përsëri.');
-                }
-                if (str_starts_with($action, 'verified-') && adminString($_POST, 'verified') !== 'yes') {
-                    adminError(400, 'Konfirmo fillimisht kontrollin në Brevo.');
-                }
-                notifyBooking($db, $id, $attempt, $action, $transport);
-            }
-            $status = adminBooking($db, $id)['status'];
-            adminRedirect('/admin/?status=' . $status . '&id=' . $id);
+            adminRedirect('/admin/?view=bookings&id='.$id);
         }
-
-        $status = adminString($_GET, 'status');
-        if (!isset(BOOKING_STATUSES[$status])) {
-            $status = 'pending';
-        }
-        $counts = array_fill_keys(array_keys(BOOKING_STATUSES), 0);
-        foreach ($db->query('SELECT status, COUNT(*) AS total FROM bookings GROUP BY status') as $row) {
-            $counts[$row['status']] = (int) $row['total'];
-        }
-        $lastPage = max(1, (int) ceil($counts[$status] / 25));
-        $page = min($lastPage, positiveId($_GET['page'] ?? null) ?? 1);
-        $offset = ($page - 1) * 25;
-        $stmt = $db->prepare("SELECT id, guest_name, room_type, guest_count, check_in, check_out, total, status, email_status, email_attempted_at, email_attempts
-            FROM bookings WHERE status = ? ORDER BY submitted_at DESC, id DESC LIMIT 25 OFFSET $offset");
-        $stmt->execute([$status]);
-        $bookings = $stmt->fetchAll();
-        $id = positiveId($_GET['id'] ?? null);
-        $detail = $id ? adminBooking($db, $id) : null;
-        $confirm = adminString($_GET, 'confirm');
-        if ($confirm !== '' && (!$detail || !in_array($confirm, bookingActions($detail), true))) {
-            $confirm = '';
+        $view = adminString($_GET,'view');
+        if (!isset(SECTIONS[$view])) $view = isset($_GET['id']) || isset($_GET['status']) ? 'bookings' : 'dashboard';
+        $day = adminString($_GET,'day');
+        if (!validDay($day) || $day<'1001-01-01' || $day>'9998-12-31') $day = date('Y-m-d');
+        $date = new DateTimeImmutable($day);
+        $pending = (int)$db->query("SELECT COUNT(*) FROM bookings WHERE status='pending'")->fetchColumn();
+        $period = adminString($_GET,'period');
+        if (!in_array($period,['day','month','year'],true)) $period = 'month';
+        if ($view==='bookings') {
+            extract(bookingList($db));
+            $id = positiveId($_GET['id'] ?? null);
+            $detail = $id ? adminBooking($db,$id) : null;
+            $confirm = adminString($_GET,'confirm');
+            if (!$detail || !in_array($confirm,bookingActions($detail),true)) $confirm = '';
         }
         require __DIR__ . '/admin-view.php';
     } catch (Throwable $error) {
