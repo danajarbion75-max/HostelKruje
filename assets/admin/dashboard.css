@@ -15,9 +15,12 @@ aside a{color:inherit}
 .brand{margin-bottom:24px}
 nav{padding-bottom:15px;border-bottom:1px solid #c1c9d6;margin-bottom:26px}
 nav a,.account{display:flex;align-items:center;gap:17px;border-radius:8px;padding:0 17px 0 21px;height:48px;font-size:15px;margin-bottom:2px}
+nav a{white-space:nowrap}
+nav:has(b) a{gap:clamp(8px,calc((var(--side) - 200px)/2),17px)}
+nav a:has(b){padding-right:clamp(10px,calc(var(--side) - 225px),17px)}
 nav a:hover,nav a[aria-current]{background:linear-gradient(115deg,#8744ee,#6e39db);text-decoration:none}
 nav b,.bell i{background:#ff404a;color:white;border-radius:24px}
-nav b{margin-left:auto;font-size:13px;padding:4px 10px}
+nav b{flex:none;margin-left:auto;min-width:26px;text-align:center;font-size:13px;padding:4px 7px}
 .account{margin:auto 5px 0;background:#233248;min-height:70px;padding:10px 15px;font-size:14px;gap:13px}
 .account b{background:white;color:var(--ink);border-radius:50%;padding:9px;font-size:13px}
 small{display:block;font-size:13px}
@@ -188,10 +191,11 @@ dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px
     & .content {padding:9px 10px;gap:9px}
     & .panel {border:1px solid var(--line);border-radius:9px;box-shadow:none}
     & .cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
-    & .cards article {grid-column:auto;padding:5px 7px;display:grid;align-content:center}
+    & .cards article {grid-column:auto;padding:8.5px 9px;display:grid;align-content:center}
+    & .cards article:last-child {grid-column:1/-1}
     & .figure {gap:6px;font-size:clamp(11px,3vw,12px);line-height:1.25;letter-spacing:-.2px}
     & .figure>span {width:28px}
-    & .figure .icon {width:24px;height:24px}
+    & .figure .icon {width:21px;height:21px}
     & .figure strong {margin-top:1px;font-size:16px;line-height:1.15;letter-spacing:-.35px}
     & article small:not(:has(b)) {display:none}
     & article small, & article small b {min-height:0;margin-top:2px;font-size:11px;line-height:1.2}
@@ -206,7 +210,7 @@ dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px
     & .bars svg {margin-bottom:4px}
     & .bars small {font-size:10px}
     & .split {margin:0;gap:12px;font-size:12px}
-    & .ring {width:min(41%,133px)}
+    & .ring {width:min(32.8%,106.4px)}
     & .ring strong {margin:0;font-size:18px}
     & .key {margin:6px 0;gap:5px}
     & .key svg {flex:none;width:10px;height:10px}
