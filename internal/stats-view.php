@@ -9,14 +9,13 @@ $max = max(...array_merge(array_column($chart,0),array_column($chart,1)));
 $scale = max(1,10**(int)floor(log10(max(1,$max/6))));
 $ceiling = max(6,ceil($max/6/$scale)*$scale*6);
 $cards = [
-    ['wallet','Të ardhurat (cash)',money($current['cash']),'cash'],
+    ['wallet','Të ardhurat',money($current['revenue']),'revenue'],
     ['calendar','Rezervime totale',$current['total'],'total'],
     ['guests','Vizitorë totalë',$current['guests'],'guests'],
     ['bed','Kapaciteti i zënë',$current['occupancy'].'%','occupancy'],
     ['bed','Mbërritje sot',$traffic['arrivals'] ?? 0,null],
     ['logout','Largime sot',$traffic['departures'] ?? 0,null],
     ['clock','Qëndrim mesatar',$current['average']===null?'—':$current['average'].' net',null],
-    ['coins','Të ardhura të pritshme',money($current['expected']),null],
 ];
 ?>
 <div class="cards">
@@ -29,7 +28,7 @@ $cards = [
             $delta = $previous[$metric] ? round(100*($current[$metric]/$previous[$metric]-1),1) : null; ?>
             <small><?php if ($delta===null): ?>Pa bazë krahasimi
             <?php else: ?><b class="<?= $delta<0?'negative':'' ?>"><?= $delta<0?'↘ ':'↗ +' ?><?= $delta ?>%</b>
-            <?= $metric==='cash'?match($period){'day'=>'nga dje','month'=>'nga muaji i kaluar','year'=>'nga viti i kaluar'}:'' ?>
+            <?= $metric==='revenue'?match($period){'day'=>'nga dje','month'=>'nga muaji i kaluar','year'=>'nga viti i kaluar'}:'' ?>
             <?php endif ?></small>
         <?php endif ?>
     </article>
@@ -38,8 +37,8 @@ $cards = [
 <div class="charts">
     <section class="panel">
         <h2>Të ardhurat <?= $period==='day'?'ditore':'mujore' ?></h2>
-        <?php if (!$max): ?><p class="empty">Nuk ka pagesa ose shpenzime në këtë periudhë.</p><?php else: ?>
-        <div class="legend"><i></i>Të ardhura (cash)<i></i>Shpenzime</div>
+        <?php if (!$max): ?><p class="empty">Nuk ka të ardhura ose shpenzime në këtë periudhë.</p><?php else: ?>
+        <div class="legend"><i></i>Të ardhura<i></i>Shpenzime</div>
         <div class="plot">
             <div class="axis"><?php for ($i=6;$i>=0;$i--): ?><span><?= money((int)round($ceiling*$i/6)) ?></span><?php endfor ?></div>
             <div class="bars">
@@ -89,12 +88,12 @@ $cards = [
 </div>
 <?php if ($view==='stats'): ?>
 <section class="panel">
-    <h2>Zënia gjatë periudhës</h2>
-    <p>Rezervimet përfshijnë çdo status me qëndrim në periudhë. Vizitorët, mesatarja e netëve dhe detyrimet llogariten për rezervimet e pranuara, përfshirë ato të përfunduara. Arka ndjek datën e pagesës.</p>
-    <?php foreach ($current['rooms'] as $key=>$units): ?>
+    <h2>Zënia dhe të ardhurat sipas dhomave</h2>
+    <p>Rezervimet përfshijnë çdo status me qëndrim në periudhë. Vizitorët dhe netët mesatare llogariten për rezervimet e pranuara, përfshirë ato të përfunduara. Të ardhurat llogariten sipas datës së pranimit. Arka pasqyron vetëm lëvizjet reale të parave.</p>
+    <?php foreach ($current['rooms'] + array_fill_keys(array_keys($current['roomRevenue']),0) as $key=>$units): ?>
     <div class="line"><span><?= ROOM_NAMES[$key] ?? 'Private pa numër' ?></span>
         <b><?= $units ?> <?= $key==='private'?'':' / '.($current['days']*(INVENTORY[$key] ?? 1)) ?>
-        <?= str_starts_with((string)$key,'dorm')?'net për shtrat':'net për dhomë' ?></b></div>
+        <?= str_starts_with((string)$key,'dorm')?'net për shtrat':'net për dhomë' ?></b><b><?= money($current['roomRevenue'][$key] ?? 0) ?></b></div>
     <?php endforeach ?>
 </section>
 <?php endif ?>

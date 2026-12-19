@@ -4,7 +4,7 @@ $entries = queryAdmin($db,'SELECT c.*,b.reference FROM cash_entries c LEFT JOIN 
 [$income,$expense] = registerTotals($db,...bounds($date,'day'));
 ?>
 <section class="panel">
-    <h2>Arka ditore</h2>
+    <h2>Arka ditore · Arkëtime në dorë</h2>
     <form class="filters"><input type="hidden" name="view" value="cash">
         <label>Data<input type="date" name="day" required value="<?= $day ?>"></label><button>Shfaq</button></form>
     <div class="metrics">

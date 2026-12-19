@@ -41,7 +41,7 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
     <meta name="description" content="Stay in a shared dorm or a private room at Hostel Krujë, Albania. Enjoy the rooftop bar, a shared kitchen and free Wi-Fi. Ask us about your dates.">
     <link rel="icon" href="/assets/key.svg" type="image/svg+xml">
     <link rel="preload" href="/assets/fonts/outfit.woff2" as="font" type="font/woff2" crossorigin>
-    <link rel="stylesheet" href="/assets/site.css">
+    <link rel="stylesheet" href="/assets/site.css?v=cb6b49f14fae">
     <script src="/assets/site.js" defer></script>
 </head>
 <body id="top">
