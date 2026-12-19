@@ -1,0 +1,15 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 520 288" aria-hidden="true">
+  <path fill="#c3dfc2" d="M0 0h184l-95 106-89 23zM378 288l91-137 51 12v125z"/>
+  <g fill="none" stroke="#fffaf1" stroke-width="15">
+    <path d="M-18 141Q105 131 218 88T524 60M64 -10l68 107 15 209M236 -7l31 299M320 303l142-184-51-130M-23 267l220-99 341-48"/>
+    <path stroke-width="29" d="M-20 183c142-12 153 88 290 47S419 83 539 127"/>
+  </g>
+  <path d="M-20 183c142-12 153 88 290 47S419 83 539 127" fill="none" stroke="#191329" stroke-width="4" stroke-dasharray="5 12" stroke-linecap="round"/>
+  <g transform="translate(260 45)" stroke="#191329" stroke-width="4">
+    <path d="M0 149C-38 108-62 86-62 56a62 62 0 1 1 124 0c0 30-24 55-62 93Z" fill="#f9471c"/>
+    <circle cy="53" r="39" fill="#ffe779"/>
+    <g transform="rotate(12 0 53)" fill="#191329"><circle cx="-12" cy="46" r="3"/><circle cx="12" cy="46" r="3"/><path fill="none" d="M-14 60Q0 77 14 60" stroke-linecap="round"/></g>
+  </g>
+  <g transform="rotate(-13 260 230)"><rect x="144" y="204" width="232" height="53" rx="26" fill="#191329"/><text x="260" y="240" text-anchor="middle" fill="#fffaf1" font-size="30" font-weight="800">Hostel Krujë</text></g>
+  <text x="18" y="275" fill="#191329" font-size="15" font-weight="800">Illustrated map</text>
+</svg>
