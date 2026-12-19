@@ -38,11 +38,10 @@ function bookingEmail(array $booking): array
         . '<td style="padding:24px"><h1 style="margin:0 0 16px;font-size:25px;line-height:1.2">' . esc($title) . '</h1>'
         . '<p>Hi ' . esc($name) . ',</p><p>' . esc($intro) . '</p>'
         . '<table width="100%" cellspacing="0" style="text-align:left;border-top:1px solid #e7dff4">' . $details . '</table>'
-        . '<p style="margin:24px 0 0">Hostel Krujë<br>Krujë, Albania</p></td></tr></table></td></tr></table></body></html>';
+        . '<p style="margin:24px 0 0">Hostel Krujë<br>Krujë, Albania<br><a href="mailto:info@hostelkruje.com">info@hostelkruje.com</a></p></td></tr></table></td></tr></table></body></html>';
     return [
         'subject' => "$title · $reference",
         'htmlContent' => $html,
-        'textContent' => $plain . "\nHostel Krujë\nKrujë, Albania",
         'to' => [['email' => $booking['guest_email'], 'name' => $name]],
         'tags' => [$reference],
     ];
@@ -70,10 +69,11 @@ function sendBrevo(array $email): array
     $sender = $cfg['sender_email'] ?? '';
     if (!function_exists('curl_init') || !is_string($key) || !preg_match('/^[!-~]+$/D', $key)
         || !filter_var($sender, FILTER_VALIDATE_EMAIL)) {
+        error_log('HostelKruje Brevo configuration invalid: check API key, sender and cURL');
         return ['failed', null];
     }
     $email['sender'] = ['name' => $cfg['sender_name'] ?? 'Hostel Krujë', 'email' => $sender];
-    $email['replyTo'] = $email['sender'];
+    $email['replyTo'] = ['name' => 'Hostel Krujë', 'email' => 'info@hostelkruje.com'];
     $curl = curl_init('https://api.brevo.com/v3/smtp/email');
     try {
         curl_setopt_array($curl, [
@@ -89,7 +89,15 @@ function sendBrevo(array $email): array
             CURLOPT_TIMEOUT => 15,
         ]);
         $body = curl_exec($curl);
-        return brevoResult((int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE), $body);
+        $http = (int) curl_getinfo($curl, CURLINFO_RESPONSE_CODE);
+        $result = brevoResult($http, $body);
+        if ($result[0] !== 'submitted') {
+            $decoded = is_string($body) ? json_decode($body, true) : null;
+            $code = is_array($decoded) ? ($decoded['code'] ?? '') : '';
+            $safeCode = is_string($code) && preg_match('/^[a-zA-Z0-9_-]{1,80}$/D', $code) ? $code : 'unknown';
+            error_log('HostelKruje Brevo HTTP ' . $http . ' code=' . $safeCode . ' curl_errno=' . curl_errno($curl));
+        }
+        return $result;
     } finally {
         curl_close($curl);
     }
