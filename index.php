@@ -278,7 +278,8 @@ $key = '<img class="key" src="/assets/key.svg" alt="" width="89" height="115">';
 <dialog id="privacy" aria-labelledby="privacy-title">
     <button class="close" aria-label="Close">×</button>
     <h2 id="privacy-title">Privacy<span>.</span></h2>
-    <p>When you send a form, we receive your name, email address and message or stay details by email so we can reply. The website uses a temporary session cookie to protect the forms and prevent duplicate requests.</p>
+    <p>When you request a stay, we store your name, email address, stay details, prices, request status, and submission and decision times in our booking database. Authorized hostel staff use this information to review your request and keep a record of its outcome.</p>
+    <p>We use Brevo to send the decision to your email address. Brevo processes your address and the information in that message. The contact form sends your name, email address and message to us by email. A temporary session cookie and short-lived request limits help protect the forms.</p>
     <p>WhatsApp and Google Maps open on their own sites and have their own privacy policies. For questions about your information, email <a href="mailto:<?= INBOX ?>"><?= INBOX ?></a>.</p>
 </dialog>
 </body>

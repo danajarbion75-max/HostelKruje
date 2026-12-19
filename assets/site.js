@@ -154,12 +154,8 @@ for (const dialog of document.querySelectorAll('dialog')) {
 
 function emailFallback(dialog, data) {
   const link = dialog.querySelector('.fallback');
-  const subject = dialog === booking ? 'Availability request' : 'Contact Hostel Krujë';
-  const details = dialog === booking
-    ? [room.querySelector('option[value="' + data.get('room') + '"]').text, 'Guests: ' + data.get('guests'),
-       'Check-in: ' + data.get('check_in'), 'Check-out: ' + data.get('check_out')].join('\n')
-    : data.get('message');
-  const body = [data.get('name'), data.get('email'), '', details].join('\n');
+  const subject = 'Contact Hostel Krujë';
+  const body = [data.get('name'), data.get('email'), '', data.get('message')].join('\n');
   link.href = link.href.split('?')[0] + '?subject=' + encodeURIComponent(subject) + '&body=' + encodeURIComponent(body);
   link.hidden = false;
 }
@@ -187,11 +183,13 @@ async function sendRequest(event) {
       dialog.querySelector('[role="status"]').textContent = result.message;
     } else {
       dialog.querySelector('[role="alert"]').textContent = result.message;
-      if (response.status >= 500) emailFallback(dialog, data);
+      if (response.status >= 500 && dialog !== booking) emailFallback(dialog, data);
     }
   } catch {
-    dialog.querySelector('[role="alert"]').textContent = 'We couldn’t verify delivery. Please check your connection or email us directly.';
-    emailFallback(dialog, data);
+    dialog.querySelector('[role="alert"]').textContent = dialog === booking
+      ? 'We couldn’t verify that your request was saved. Check your connection and try again.'
+      : 'We couldn’t verify delivery. Please check your connection or email us directly.';
+    if (dialog !== booking) emailFallback(dialog, data);
   } finally {
     button.disabled = false;
     label.textContent = original;
