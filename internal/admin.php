@@ -7,6 +7,27 @@ require_once __DIR__ . '/notifications.php';
 require_once __DIR__ . '/operations.php';
 require_once __DIR__ . '/reports.php';
 
+// Older hosting copies of bootstrap.php may lack these output and logging helpers.
+if (!function_exists('esc')) {
+    function esc(string|int|float|null $value): string
+    {
+        return htmlspecialchars((string) $value, ENT_QUOTES | ENT_SUBSTITUTE, 'UTF-8');
+    }
+}
+if (!function_exists('euros')) {
+    function euros(string|int|float $amount): string
+    {
+        return '€' . number_format((float) $amount, (float) $amount === floor((float) $amount) ? 0 : 2, '.', ',');
+    }
+}
+if (!function_exists('operationalError')) {
+    function operationalError(string $context, Throwable $error): void
+    {
+        // Exception messages can contain database values, paths or credentials.
+        error_log('HostelKruje ' . $context . ' (' . get_class($error) . ')');
+    }
+}
+
 const SECTIONS = ['dashboard'=>'Dashboard','bookings'=>'Rezervimet','calendar'=>'Kalendari','cash'=>'Financat','stats'=>'Statistikat'];
 const BOOKING_STATUSES = ['pending' => 'Në pritje', 'accepted' => 'Pranuar', 'rejected' => 'Refuzuar', 'cancelled'=>'Anuluar','present'=>'Në qëndrim','completed'=>'Përfunduar'];
 const ROOM_LABELS = ['dorm-men' => 'Dorm meshkuj', 'dorm-women' => 'Dorm femra', 'private' => 'Dhomë private'];
