@@ -280,3 +280,14 @@ button.delete,.button.delete:hover{background:#be233c;color:white}
   .panel:has(>.bookings) .filters label:first-of-type,.panel:has(>.bookings) .filters button{grid-column:1/-1}
   .panel:has(>.bookings) .filters select{padding-inline:6px;font-size:13px}
 }
+
+/* Dashboard card backgrounds */
+#sidebar:has(a[href="?view=dashboard"][aria-current="page"]) + .workspace .cards article {
+    border-color: color-mix(in srgb, var(--accent) 19%, white);
+    background:
+        radial-gradient(circle at 103% -24%, color-mix(in srgb, var(--accent) 6%, transparent) 0 18%, transparent 18.5%),
+        linear-gradient(115deg, color-mix(in srgb, var(--accent) 5%, white), color-mix(in srgb, var(--accent) 14%, white));
+}
+#sidebar:has(a[href="?view=dashboard"][aria-current="page"]) + .workspace .cards .figure > span {
+    background: #ffffffd9;
+}
