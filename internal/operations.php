@@ -13,6 +13,35 @@ function queryAdmin(PDO $db, string $sql, array $args=[]): PDOStatement
     return $stmt;
 }
 
+function hostelToday(): DateTimeImmutable
+{
+    return new DateTimeImmutable('today',new DateTimeZone('Europe/Tirane'));
+}
+
+// Preserve the scheduled local departure date when catching up after inactivity.
+// Guard every write so concurrent requests cannot overwrite a manual departure.
+function completeDueStays(PDO $db, DateTimeImmutable $today): void
+{
+    $dates = queryAdmin($db,"SELECT DISTINCT check_out FROM bookings
+        WHERE status='accepted' AND departed_at IS NULL AND check_out<=? ORDER BY check_out",
+        [$today->format('Y-m-d')])->fetchAll(PDO::FETCH_COLUMN);
+    if (!$dates) return;
+
+    $utc = new DateTimeZone('UTC');
+    $update = $db->prepare("UPDATE bookings SET departed_at=?,revision=revision+1
+        WHERE status='accepted' AND departed_at IS NULL AND check_out=?");
+    $db->beginTransaction();
+    try {
+        foreach ($dates as $day) {
+            $midnight = new DateTimeImmutable($day,$today->getTimezone());
+            $update->execute([$midnight->setTimezone($utc)->format('Y-m-d H:i:s'),$day]);
+        }
+        $db->commit();
+    } finally {
+        if ($db->inTransaction()) $db->rollBack();
+    }
+}
+
 function validDay(string $s): bool
 {
     return preg_match('/^[1-9]\d{3}-\d\d-\d\d$/D',$s) && checkdate((int)substr($s,5,2),(int)substr($s,8,2),(int)substr($s,0,4));

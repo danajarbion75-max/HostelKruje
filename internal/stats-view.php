@@ -1,9 +1,10 @@
 <?php
 $current = summary($db,$from,$until);
 $previous = summary($db,$from->modify('-1 '.$period),$from);
-$today = date('Y-m-d');
-$traffic = queryAdmin($db,"SELECT SUM(check_in=?) AS arrivals,SUM(check_out=?) AS departures FROM bookings
-    WHERE status='accepted' AND (check_in=? OR check_out=?)",array_fill(0,4,$today))->fetch();
+$traffic = dailyActivity($db,$businessDay);
+$daily = $view==='dashboard';
+$occupancy = $daily ? $traffic['percentage'] : $current['occupancy'];
+$occupancyText = $occupancy.'%'.($daily ? " — {$traffic['occupied']}/{$traffic['capacity']}" : '');
 $chart = chartData($db,$date,$period);
 $max = max(...array_merge(array_column($chart,0),array_column($chart,1)));
 $scale = max(1,10**(int)floor(log10(max(1,$max/6))));
@@ -13,7 +14,7 @@ $cards = [
     ['coins','Të ardhura të pritshme',money($current['expected']),null],
     ['calendar','Rezervime totale',$current['total'],'total'],
     ['guests','Vizitorë totalë',$current['guests'],'guests'],
-    ['bed','Kapaciteti i zënë',$current['occupancy'].'%','occupancy'],
+    ['bed',$daily?'Kapaciteti i zënë sot':'Kapaciteti i zënë',$occupancyText,'occupancy'],
     ['bed','Mbërritje sot',$traffic['arrivals'] ?? 0,null],
     ['logout','Largime sot',$traffic['departures'] ?? 0,null],
     ['clock','Qëndrim mesatar',$current['average']===null?'—':$current['average'].' net',null],
@@ -24,7 +25,7 @@ $cards = [
     <article class="panel">
         <div class="figure"><span><?= icon($symbol) ?></span><div><?= $title ?><strong><?= $value ?></strong></div></div>
         <?php if ($metric==='occupancy'): ?>
-            <progress max="100" value="<?= min(100,$current['occupancy']) ?>"></progress>
+            <progress max="100" value="<?= min(100,$occupancy) ?>"></progress>
         <?php elseif ($metric):
             $delta = $previous[$metric] ? round(100*($current[$metric]/$previous[$metric]-1),1) : null; ?>
             <small><?php if ($delta===null): ?>Pa bazë krahasimi

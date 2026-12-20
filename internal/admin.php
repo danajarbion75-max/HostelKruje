@@ -79,7 +79,7 @@ function bookingActions(array $booking): array
     if ($booking['status'] === 'pending') return ['accept','reject','edit','cancel','delete'];
     $actions = [];
     if ($booking['status'] === 'accepted') {
-        if (!$booking['arrived_at']) {
+        if (!$booking['arrived_at'] && !$booking['departed_at']) {
             if (!in_array($booking['email_status'],['sending','queued'],true)) {
                 $actions = ['edit','cancel'];
             }
@@ -180,6 +180,9 @@ function runAdmin(?callable $transport = null): void
             endAdminSession();
             adminRedirect();
         }
+        $db = db();
+        $businessDay = hostelToday();
+        completeDueStays($db,$businessDay);
         if ($post && $action === 'delete') {
             $id = positiveId($_POST['id'] ?? null);
             if (!$id || (string)$id !== adminString($_POST,'id')) adminError(400,'Numri i rezervimit nuk është i vlefshëm.');
@@ -188,7 +191,7 @@ function runAdmin(?callable $transport = null): void
                 adminError(403,'Hap rezervimin dhe konfirmo fshirjen.');
             }
             try {
-                changeBooking(db(),$id,'delete');
+                changeBooking($db,$id,'delete');
             } catch (DomainException $e) {
                 adminError(409,$e->getMessage());
             }
@@ -198,7 +201,6 @@ function runAdmin(?callable $transport = null): void
         $deleted = !empty($_SESSION['deleted']);
         unset($_SESSION['deleted']);
         session_write_close();
-        $db = db();
         if ($post) {
             $id = positiveId($_POST['id'] ?? null);
             try {

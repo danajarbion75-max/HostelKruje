@@ -21,7 +21,7 @@ function bookingList(PDO $db): array
         $where[] = match ($status) {
             'present'=>'arrived_at IS NOT NULL AND departed_at IS NULL',
             'completed'=>'departed_at IS NOT NULL',
-            default=>'status=? AND arrived_at IS NULL',
+            default=>'status=? AND arrived_at IS NULL AND departed_at IS NULL',
         };
         if (!in_array($status,['present','completed'],true)) $args[] = $status;
     }
@@ -32,6 +32,26 @@ function bookingList(PDO $db): array
     $offset = ($page-1)*25;
     $bookings = queryAdmin($db,'SELECT b.*,'.PAID_SQL.' AS paid'.$filter." ORDER BY submitted_at DESC,id DESC LIMIT 25 OFFSET $offset",$args)->fetchAll();
     return compact('q','room','status','page','lastPage','bookings');
+}
+
+function dailyActivity(PDO $db, DateTimeImmutable $today): array
+{
+    $day = $today->format('Y-m-d');
+    $utc = new DateTimeZone('UTC');
+    $start = $today->setTimezone($utc)->format('Y-m-d H:i:s');
+    $end = $today->modify('+1 day')->setTimezone($utc)->format('Y-m-d H:i:s');
+
+    // Use the recorded date for an early departure, never count the stay again.
+    $row = queryAdmin($db,"SELECT
+        COUNT(CASE WHEN check_in=? THEN 1 END) AS arrivals,
+        COUNT(CASE WHEN (departed_at IS NULL AND check_out=?)
+            OR (departed_at>=? AND departed_at<?) THEN 1 END) AS departures,
+        COALESCE(SUM(CASE WHEN departed_at IS NULL AND check_in<=? AND check_out>?
+            THEN IF(room_type='private',1,guest_count) ELSE 0 END),0) AS occupied
+        FROM bookings WHERE status='accepted'",[$day,$day,$start,$end,$day,$day])->fetch();
+    $row['capacity'] = array_sum(INVENTORY);
+    $row['percentage'] = round(100*$row['occupied']/$row['capacity'],1);
+    return $row;
 }
 
 function bounds(DateTimeImmutable $date, string $period): array
