@@ -4,15 +4,23 @@ function options(array $list, string $selected): void
     foreach ($list as $key=>$label) echo '<option value="'.esc($key).'"'.((string)$key===$selected?' selected':'').'>'.esc($label).'</option>';
 }
 
-function paymentState(array $b): string
+function statusBadge(array $b): string
 {
-    if (!$b['paid']) return $b['status']==='accepted'?'Pa paguar':'—';
-    return $b['paid'] >= cents($b['total'])?'Paguar':'Pjesërisht';
+    $state = stayState($b);
+    return '<span class="badge state-'.esc($state).'">'.esc(BOOKING_STATUSES[$state]).'</span>';
+}
+
+function paymentBadge(array $b): string
+{
+    $state = !$b['paid'] ? 'unpaid' : ($b['paid'] >= cents($b['total']) ? 'paid' : 'partial');
+    $labels = ['unpaid'=>'Pa paguar','paid'=>'Paguar','partial'=>'Pjesërisht paguar'];
+    return '<span class="badge state-'.$state.'">'.$labels[$state].'</span>';
 }
 
 function icon(string $name): string
 {
     $paths = [
+        'trash'=>'<path d="M3 6h18M9 6V3h6v3M5 6l1 15h12l1-15M10 10v7m4-7v7"/>',
         'dashboard'=>'<path d="M3 20V10L12 3l9 7v10H3Zm4-4a5 5 0 1 1 10 0M12 16l3-4"/>',
         'bookings'=>'<path d="M12 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h13a2 2 0 0 1 2 2v8M7 8h9M7 12h4"/><circle cx="18" cy="18" r="3"/>',
         'wallet'=>'<path d="M4 7l12-5 3 5M3 7h18v14H3zM21 12h-5a2 2 0 1 0 0 4h5"/>',
@@ -66,7 +74,7 @@ function bookingUrl(string $status, int $page, ?int $id = null, string $confirm 
 
 function actionLink(string $action, string $status, int $page, int $id): void
 {
-    $mark = match ($action) { 'accept' => icon('check'), 'reject' => icon('x'), default => '' };
+    $mark = match ($action) { 'accept' => icon('check'), 'reject' => icon('x'), 'delete'=>icon('trash'), default => '' };
     echo '<a class="button ' . esc($action) . '" href="' . esc(bookingUrl($status, $page, $id, $action)) . '">'
         . $mark . esc(ACTION_LABELS[$action]) . '</a>';
 }
@@ -78,7 +86,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
     <meta name="viewport" content="width=device-width, initial-scale=1">
     <title>Paneli · Hostel Krujë</title>
     <link rel="icon" href="/assets/key.svg" type="image/svg+xml">
-    <link rel="stylesheet" href="/assets/admin/dashboard.css?v=3">
+    <link rel="stylesheet" href="/assets/admin/dashboard.css?v=4">
     <script src="/assets/admin/dashboard.js?v=2" defer></script>
 </head>
 <body>
@@ -132,6 +140,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
         <div class="content">
         <?php if ($view==='bookings'): ?>
         <section class="panel">
+            <?php if ($deleted): ?><p class="notice state-accepted" role="status">Rezervimi u fshi përgjithmonë.</p><?php endif ?>
             <form class="filters">
                 <input type="hidden" name="view" value="bookings">
                 <label>Kërko<input name="q" maxlength="100" placeholder="Emri, emaili ose referenca" value="<?= esc($q) ?>"></label>
@@ -140,13 +149,29 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <button>Kërko</button>
             </form>
             <?php if (!$bookings): ?><p class="empty">Nuk ka rezervime për këto kritere.</p><?php else: ?>
-            <table><thead><tr><th>Klienti</th><th>Dhoma</th><th>Qëndrimi</th><th>Totali</th><th>Statusi</th><th>Veprimet</th></tr></thead>
+            <table class="bookings"><thead><tr><th>Klienti</th><th>Dhoma</th><th>Qëndrimi</th><th>Totali</th><th>Statusi</th><th>Veprimet</th></tr></thead>
             <tbody><?php foreach ($bookings as $b): ?>
-                <tr><td><strong><?= esc($b['guest_name']) ?></strong><small><?= esc($b['reference']) ?></small></td>
-                <td><?= roomName($b) ?><small><?= $b['guest_count'] ?> veta</small></td>
-                <td><?= dateRange($b) ?></td><td><?= euros($b['total']) ?><small><?= paymentState($b) ?></small></td>
-                <td><?= BOOKING_STATUSES[stayState($b)] ?><small><?= $b['status']==='cancelled'?'':EMAIL_STATUSES[$b['email_status']] ?></small></td>
-                <td><a class="button" href="<?= esc(bookingUrl($status,$page,$b['id'])) ?>">Hap</a></td></tr>
+                <tr>
+                    <td class="guest"><strong><?= esc($b['guest_name']) ?></strong><small><?= esc($b['reference']) ?></small></td>
+                    <td class="lodging"><span><?= icon('bed') ?><?= esc(roomName($b)) ?></span>
+                        <span><?= icon('guests') ?><?= (int)$b['guest_count'] ?> <?= $b['guest_count']==1?'person':'persona' ?></span></td>
+                    <td class="stay-dates">
+                        <?php foreach (['check_in'=>'Mbërritja','check_out'=>'Largimi'] as $key=>$label): ?>
+                        <span><small><?= $label ?></small><time datetime="<?= esc($b[$key]) ?>"><?= date('d.m.Y',strtotime($b[$key])) ?></time></span>
+                        <?php endforeach ?>
+                    </td>
+                    <td class="charge"><strong><?= euros($b['total']) ?></strong><?= paymentBadge($b) ?></td>
+                    <td class="state"><?= statusBadge($b) ?>
+                        <?php if ($b['status']!=='cancelled' && $b['email_status']!=='none'): ?>
+                        <small><?= esc(EMAIL_STATUSES[$b['email_status']]) ?></small>
+                        <?php endif ?>
+                    </td>
+                    <td class="tools"><div>
+                        <a class="button" href="<?= esc(bookingUrl($status,$page,$b['id'])) ?>">Hap rezervimin</a>
+                        <a class="button delete" aria-label="Fshi rezervimin <?= esc($b['reference']) ?>" title="Fshi rezervimin"
+                           href="<?= esc(bookingUrl($status,$page,$b['id'],'delete')) ?>"><?= icon('trash') ?></a>
+                    </div></td>
+                </tr>
             <?php endforeach ?></tbody></table>
             <div class="filters"><?php if ($page>1): ?><a href="<?= esc(bookingUrl($status,$page-1)) ?>">← Mbrapa</a><?php endif ?>
             <?= $page ?> / <?= $lastPage ?>
@@ -171,7 +196,12 @@ function actionLink(string $action, string $status, int $page, int $id): void
             <h2 id="detail-title"><?= esc(ACTION_LABELS[$confirm]) ?>?</h2>
             <p><?= esc($detail['guest_name']) ?> · <?= esc($detail['reference']) ?></p>
             <p><?= roomName($detail) ?> · <?= $detail['guest_count'] ?> veta · <?= dateRange($detail) ?> · <?= euros($detail['total']) ?></p>
-            <?php if (in_array($confirm, ['accept', 'reject'], true)): ?>
+            <?php if ($confirm==='delete'): ?>
+            <p>Jeni të sigurt që dëshironi ta fshini përgjithmonë këtë rezervim? Ky veprim nuk mund të zhbëhet.</p>
+            <?php if ($detail['paid']): ?>
+            <p class="notice warning">Pagesat prej <?= money($detail['paid']) ?> do të ruhen në arkë. Fshirja nuk kryen dhe nuk regjistron rimbursim.</p>
+            <?php endif ?>
+            <?php elseif (in_array($confirm, ['accept', 'reject'], true)): ?>
             <p>Vendimi do të ruhet dhe klientit do t’i dërgohet një email.</p>
             <?php endif ?>
             <form method="post" action="/admin/">
@@ -179,7 +209,9 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <input type="hidden" name="id" value="<?= esc($id) ?>">
                 <input type="hidden" name="attempt" value="<?= esc($detail['email_attempts']) ?>">
                 <input type="hidden" name="revision" value="<?= $detail['revision'] ?>">
-                <?php if ($confirm==='edit'): ?>
+                <?php if ($confirm==='delete'): ?>
+                    <input type="hidden" name="confirmation" value="<?= deletionProof($csrf,$id,(string)$detail['revision']) ?>">
+                <?php elseif ($confirm==='edit'): ?>
                     <label>Klienti<input name="name" value="<?= esc($detail['guest_name']) ?>" maxlength="100" required></label>
                     <label>Emaili<input name="email" type="email" value="<?= esc($detail['guest_email']) ?>" maxlength="254" required></label>
                     <label>Dhoma<select name="room"><?php options(ROOM_LABELS,$detail['room_type']) ?></select></label>
@@ -207,14 +239,14 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <div class="dialog-buttons">
                     <a class="button" href="<?= esc($return) ?>">Anulo</a>
                     <button class="button <?= esc($confirm) ?>" type="submit" name="action" value="<?= esc($confirm) ?>">
-                        <?= $confirm==='edit'?'Ruaj ndryshimet':esc(ACTION_LABELS[$confirm]) ?>
+                        <?= $confirm==='delete'?icon('trash'):'' ?><?= $confirm==='edit'?'Ruaj ndryshimet':esc(ACTION_LABELS[$confirm]) ?>
                     </button>
                 </div>
             </form>
             <?php else: ?>
             <div class="dialog-top">
                 <h2 id="detail-title"><?= esc($detail['reference']) ?></h2>
-                <span class="badge"><?= BOOKING_STATUSES[stayState($detail)] ?></span>
+                <?= statusBadge($detail) ?>
                 <a class="dismiss" href="<?= esc($back) ?>" aria-label="Mbyll"><?= icon('x') ?></a>
             </div>
             <div class="detail-grid">
@@ -233,7 +265,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
                     ]); ?>
                 </section>
                 <section>
-                    <h3>Pagesat <span class="badge"><?= paymentState($detail) ?></span></h3>
+                    <h3>Pagesat <?= paymentBadge($detail) ?></h3>
                     <div class="amounts">
                         <div>Totali<b><?= euros($detail['total']) ?></b></div>
                         <div>Paguar<b><?= money($detail['paid']) ?></b></div>

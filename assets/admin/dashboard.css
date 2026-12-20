@@ -37,17 +37,17 @@ summary .icon{width:20px}
 .panel,.login,dialog{background:linear-gradient(118deg,#fff,#fbfbfe);border:1px solid var(--line);box-shadow:0 3px 5px #16376613,0 1px 1px #16376618;border-radius:13px;padding:19px;min-width:0}
 .cards,.charts{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:8px}
 .cards article{grid-column:span 3;padding:10px 14px;--accent:#00a343}
-.cards article:nth-child(n+5){grid-column:span 4}
-article:nth-child(2){--accent:#702ae9}
-article:nth-child(3){--accent:#1469ff}
-article:nth-child(4){--accent:#d96000}
-article:nth-child(5),article:nth-child(7){--accent:#4934e3}
-article:nth-child(6){--accent:#ff373a}
+.cards article:nth-child(2),.cards article:nth-child(5){--accent:#d96000}
+.cards article:nth-child(3){--accent:#702ae9}
+.cards article:nth-child(4){--accent:#1469ff}
+.cards article:nth-child(6),.cards article:nth-child(8){--accent:#4934e3}
+.cards article:nth-child(7){--accent:#ff373a}
 .figure{display:flex;align-items:center;gap:12px;font-size:14px;letter-spacing:-.3px}
 .figure>span{width:clamp(36px,3.25vw,49px);aspect-ratio:1;flex:none;display:grid;place-items:center;border-radius:50%;color:var(--accent);background:color-mix(in srgb,var(--accent) 11%,white)}
 .figure .icon{width:56%;height:56%}
 strong{font-size:27px;line-height:1.18;display:block;margin-top:6px;letter-spacing:-.7px}
 .figure strong{font-size:22px;margin-top:2px}
+.cards article{display:grid;align-content:center}
 article small{margin-top:5px;min-height:17px;font-size:12px}
 article small b{color:#008833;font-size:13px;margin-right:5px}
 article small .negative,.negative{color:#c23838}
@@ -154,7 +154,7 @@ dd{margin:0;text-align:right;font-weight:600}
 }
 @media(max-width:1190px){
 .cards,.charts{grid-template-columns:repeat(2,minmax(0,1fr))}
-.cards article,.cards article:nth-child(n+5){grid-column:auto}.cards article:last-child{grid-column:1/-1}.charts section:first-child{grid-column:1/-1}
+.cards article{grid-column:auto}.charts section:first-child{grid-column:1/-1}
 .charts section{padding:12px}.split{font-size:14px}.ring{width:46%}
 }
 @media(max-width:900px){
@@ -170,7 +170,6 @@ header{flex-wrap:wrap;gap:8px 18px;min-height:55px;padding:6px 14px 10px}
 article small,article small b{font-size:11px}article progress{height:8px}
 .charts{grid-template-columns:100%}.charts section{min-height:0;padding:12px}.charts section:first-child{padding-bottom:26px}
 .split{margin-top:18px;font-size:13px}.bars small{font-size:9px}.plot{font-size:10px}.ring{max-width:155px}
-table,tbody{display:block}thead{display:none}tr{display:grid;grid-template-columns:1fr 1fr;border-top:1px solid var(--line);padding:10px 0;align-items:center}td{border:none;padding:6px 3px}td:nth-child(even){text-align:right}
 .filters{gap:8px}.filters label{flex-basis:100%}.panel{padding:14px}
 dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px}
 }
@@ -192,8 +191,8 @@ dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px
     & .panel {border:1px solid var(--line);border-radius:9px;box-shadow:none}
     & .cards {grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}
     & .cards article {grid-column:auto;padding:8.5px 9px;display:grid;align-content:center}
-    & .cards article:last-child {grid-column:1/-1}
     & .figure {gap:6px;font-size:clamp(11px,3vw,12px);line-height:1.25;letter-spacing:-.2px}
+    & .cards article:nth-child(2) .figure {gap:4px;letter-spacing:-.45px}
     & .figure>span {width:28px}
     & .figure .icon {width:21px;height:21px}
     & .figure strong {margin-top:1px;font-size:16px;line-height:1.15;letter-spacing:-.35px}
@@ -220,4 +219,64 @@ dialog{padding:15px}dl{font-size:13px}.dialog-buttons>*{flex:auto;font-size:14px
     & .room b {min-width:44px}
     & .empty {margin:0;padding:16px 4px;font-size:12px}
   }
+}
+
+/* Reservation states are shared by the list and detail dialog. */
+.state-accepted,.state-paid{background:#dcf7ea;color:#086242}
+.state-pending,.state-partial{background:#fff1d2;color:#874600}
+.state-rejected,.state-unpaid{background:#ffebec;color:#a12038}
+.state-cancelled{background:#edf0f4;color:#455164}
+.state-present{background:#e2efff;color:#164ca0}
+.state-completed{background:#eee7ff;color:#6030ad}
+.button.delete{background:#fff2f3;border-color:#f6c8d0;color:#b71d36}
+button.delete,.button.delete:hover{background:#be233c;color:white}
+.delete .icon{width:17px;height:17px}
+.bookings{font-size:13px}
+.bookings th{background:#f2f5fc;font-size:12px;color:#505f79;font-weight:600}
+.bookings td{vertical-align:middle}
+.bookings tr:hover{background:#f8faff}
+.bookings strong{font-size:16px;font-weight:700;letter-spacing:-.3px}
+.bookings small{font-size:11px;line-height:1.35;margin-top:4px}
+.bookings .guest{max-width:240px}
+.bookings .charge strong{margin-bottom:5px}
+.bookings .badge{display:inline-block;padding:4px 8px;font-size:11px}
+.bookings .state small{max-width:145px}
+.lodging span,.stay-dates span,.tools div{display:flex;align-items:center;gap:6px}
+.lodging span+span,.stay-dates span+span{margin-top:5px}
+.lodging .icon{width:16px;height:16px;color:#657593}
+.stay-dates small{width:53px;margin:0}
+.stay-dates time{font-variant-numeric:tabular-nums;white-space:nowrap}
+.tools,.bookings th:last-child{text-align:right}
+.tools div{justify-content:end}
+.tools .button{min-height:36px;white-space:nowrap;font-size:12px;padding:7px 9px}
+.tools .button:first-child{background:#f0ebff;color:#5c2ab5;border-color:#e3d8ff}
+@media(max-width:1100px){
+  .bookings,.bookings tbody{display:block}
+  .bookings thead{display:none}
+  .bookings tbody{display:grid;gap:12px;grid-template-columns:repeat(auto-fit,minmax(min(100%,325px),1fr))}
+  .bookings tr{display:grid;grid-template-columns:minmax(0,1fr) auto;gap:10px 6px;
+    grid-template-areas:"guest status" "room room" "dates dates" "charge charge" "tools tools";
+    align-content:start;padding:13px;background:white;border:1px solid var(--line);border-radius:11px;box-shadow:0 2px 4px #14204508}
+  .bookings td{padding:0;border:0;min-width:0}
+  .bookings .guest{grid-area:guest;max-width:none}
+  .bookings .state{grid-area:status;text-align:right}
+  .bookings .state small{max-width:108px;margin-left:auto}
+  .bookings .lodging,.bookings .stay-dates,.bookings .charge{display:flex;align-items:center;justify-content:space-between;gap:6px;flex-wrap:wrap}
+  .bookings .lodging{grid-area:room;border-top:1px solid #edf0f7;padding-top:9px}
+  .bookings .stay-dates{grid-area:dates}
+  .bookings .stay-dates span{display:block}
+  .bookings .stay-dates span:last-child{text-align:right}
+  .bookings .stay-dates small{width:auto;margin:0 0 2px}
+  .bookings .lodging span,.bookings .charge strong{margin:0}
+  .bookings .charge{grid-area:charge}
+  .bookings .charge strong{font-size:18px}
+  .bookings .tools{grid-area:tools;align-self:end}
+  .tools .button:first-child{flex:1}
+  .tools .button{min-width:40px;min-height:39px;font-size:13px}
+}
+@media(max-width:735px){
+  .panel:has(>.bookings){padding:0;background:none;box-shadow:none;border:none}
+  .panel:has(>.bookings) .filters{margin:0 0 10px;display:grid;grid-template-columns:repeat(2,minmax(0,1fr))}
+  .panel:has(>.bookings) .filters label:first-of-type,.panel:has(>.bookings) .filters button{grid-column:1/-1}
+  .panel:has(>.bookings) .filters select{padding-inline:6px;font-size:13px}
 }

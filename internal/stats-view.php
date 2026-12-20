@@ -1,18 +1,20 @@
 <?php
 $current = summary($db,$from,$until);
 $previous = summary($db,$from->modify('-1 '.$period),$from);
-$today = date('Y-m-d');
-$traffic = queryAdmin($db,"SELECT SUM(check_in=?) AS arrivals,SUM(check_out=?) AS departures FROM bookings
-    WHERE status='accepted' AND (check_in=? OR check_out=?)",array_fill(0,4,$today))->fetch();
+$traffic = dailyActivity($db,$businessDay);
+$daily = $view==='dashboard';
+$occupancy = $daily ? $traffic['percentage'] : $current['occupancy'];
+$occupancyText = $occupancy.'%'.($daily ? " — {$traffic['occupied']}/{$traffic['capacity']}" : '');
 $chart = chartData($db,$date,$period);
 $max = max(...array_merge(array_column($chart,0),array_column($chart,1)));
 $scale = max(1,10**(int)floor(log10(max(1,$max/6))));
 $ceiling = max(6,ceil($max/6/$scale)*$scale*6);
 $cards = [
-    ['wallet','Të ardhurat',money($current['revenue']),'revenue'],
+    ['wallet','Të ardhurat',money($current['cash']),'cash'],
+    ['coins','Të ardhura të pritshme',money($current['expected']),null],
     ['calendar','Rezervime totale',$current['total'],'total'],
     ['guests','Vizitorë totalë',$current['guests'],'guests'],
-    ['bed','Kapaciteti i zënë',$current['occupancy'].'%','occupancy'],
+    ['bed',$daily?'Kapaciteti i zënë sot':'Kapaciteti i zënë',$occupancyText,'occupancy'],
     ['bed','Mbërritje sot',$traffic['arrivals'] ?? 0,null],
     ['logout','Largime sot',$traffic['departures'] ?? 0,null],
     ['clock','Qëndrim mesatar',$current['average']===null?'—':$current['average'].' net',null],
@@ -23,12 +25,12 @@ $cards = [
     <article class="panel">
         <div class="figure"><span><?= icon($symbol) ?></span><div><?= $title ?><strong><?= $value ?></strong></div></div>
         <?php if ($metric==='occupancy'): ?>
-            <progress max="100" value="<?= min(100,$current['occupancy']) ?>"></progress>
+            <progress max="100" value="<?= min(100,$occupancy) ?>"></progress>
         <?php elseif ($metric):
             $delta = $previous[$metric] ? round(100*($current[$metric]/$previous[$metric]-1),1) : null; ?>
             <small><?php if ($delta===null): ?>Pa bazë krahasimi
             <?php else: ?><b class="<?= $delta<0?'negative':'' ?>"><?= $delta<0?'↘ ':'↗ +' ?><?= $delta ?>%</b>
-            <?= $metric==='revenue'?match($period){'day'=>'nga dje','month'=>'nga muaji i kaluar','year'=>'nga viti i kaluar'}:'' ?>
+            <?= $metric==='cash'?match($period){'day'=>'nga dje','month'=>'nga muaji i kaluar','year'=>'nga viti i kaluar'}:'' ?>
             <?php endif ?></small>
         <?php endif ?>
     </article>
@@ -37,8 +39,8 @@ $cards = [
 <div class="charts">
     <section class="panel">
         <h2>Të ardhurat <?= $period==='day'?'ditore':'mujore' ?></h2>
-        <?php if (!$max): ?><p class="empty">Nuk ka të ardhura ose shpenzime në këtë periudhë.</p><?php else: ?>
-        <div class="legend"><i></i>Të ardhura<i></i>Shpenzime</div>
+        <?php if (!$max): ?><p class="empty">Nuk ka pagesa ose shpenzime në këtë periudhë.</p><?php else: ?>
+        <div class="legend"><i></i>Të ardhura (cash)<i></i>Shpenzime</div>
         <div class="plot">
             <div class="axis"><?php for ($i=6;$i>=0;$i--): ?><span><?= money((int)round($ceiling*$i/6)) ?></span><?php endfor ?></div>
             <div class="bars">
@@ -86,14 +88,14 @@ $cards = [
         <?php if (isset($current['rooms']['private'])): ?><small>Netët pa numër përfshihen vetëm në zënien totale.</small><?php endif ?>
     </section>
 </div>
-<?php if ($view==='stats'): ?>
+<?php if ($view==='stats'): $receipts = roomReceipts($db,$from,$until); ?>
 <section class="panel">
-    <h2>Zënia dhe të ardhurat sipas dhomave</h2>
-    <p>Rezervimet përfshijnë çdo status me qëndrim në periudhë. Vizitorët dhe netët mesatare llogariten për rezervimet e pranuara, përfshirë ato të përfunduara. Të ardhurat llogariten sipas datës së pranimit. Arka pasqyron vetëm lëvizjet reale të parave.</p>
-    <?php foreach ($current['rooms'] + array_fill_keys(array_keys($current['roomRevenue']),0) as $key=>$units): ?>
+    <h2>Zënia dhe arkëtimet sipas dhomave</h2>
+    <p>Rezervimet përfshijnë çdo status me qëndrim në periudhë. Vizitorët, mesatarja e netëve dhe detyrimet llogariten për rezervimet e pranuara, përfshirë ato të përfunduara. Arka ndjek datën e pagesës.</p>
+    <?php foreach ($current['rooms'] + array_fill_keys(array_keys($receipts),0) as $key=>$units): ?>
     <div class="line"><span><?= ROOM_NAMES[$key] ?? 'Private pa numër' ?></span>
         <b><?= $units ?> <?= $key==='private'?'':' / '.($current['days']*(INVENTORY[$key] ?? 1)) ?>
-        <?= str_starts_with((string)$key,'dorm')?'net për shtrat':'net për dhomë' ?></b><b><?= money($current['roomRevenue'][$key] ?? 0) ?></b></div>
+        <?= str_starts_with((string)$key,'dorm')?'net për shtrat':'net për dhomë' ?></b><b><?= money($receipts[$key] ?? 0) ?></b></div>
     <?php endforeach ?>
 </section>
 <?php endif ?>
