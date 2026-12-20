@@ -1,0 +1,76 @@
+/* Loaded only on the administrator sign-in screen. */
+body {
+    min-height: 100vh;
+    min-height: 100svh;
+    display: grid;
+    place-items: center;
+    padding: 20px 16px;
+    background: radial-gradient(ellipse at 12% 5%, #e4deff, transparent 62%),
+                radial-gradient(ellipse at 94% 95%, #dbe8ff, transparent 62%), #f5f6ff;
+}
+.login {
+    --pad: clamp(22px, 6vw, 36px);
+    width: 100%;
+    max-width: 426px;
+    margin: 0;
+    padding: 0 var(--pad) var(--pad);
+    background: white;
+    border: 1px solid white;
+    border-radius: 22px;
+    overflow: hidden;
+    box-shadow: 0 22px 65px #34255f1a, 0 3px 10px #34255f09;
+}
+.login-brand {
+    display: flex;
+    align-items: start;
+    gap: 10px;
+    margin: 0 calc(-1 * var(--pad));
+    padding: 26px var(--pad) 0;
+    height: 128px;
+    font-size: 21px;
+    font-weight: 750;
+    letter-spacing: -.7px;
+    background: linear-gradient(0deg, white, transparent 26%),
+                url(castle.svg) right bottom / auto 84% no-repeat,
+                radial-gradient(circle at 87% 38%, #ffcd88 0 18px, transparent 19px),
+                linear-gradient(120deg, #f4effc, #e5dcff);
+}
+.login-brand svg { width: 47px; color: #6939ce; margin-top: 3px; }
+.login h1 { margin: 11px 0 23px; font-size: 26px; letter-spacing: -.8px; }
+.login form:not(.filters) { gap: 18px; }
+.login label { gap: 7px; font-size: 13px; font-weight: 600; color: #333950; }
+.field { position: relative; display: flex; align-items: center; }
+.login form svg {
+    width: 19px;
+    height: 19px;
+    fill: none;
+    stroke: currentColor;
+    stroke-width: 1.8;
+    stroke-linecap: round;
+    stroke-linejoin: round;
+}
+.field svg { position: absolute; left: 15px; color: #707993; pointer-events: none; }
+.field:focus-within svg { color: #6939ce; }
+.login input {
+    height: 48px;
+    padding-left: 44px;
+    background: #fafbff;
+    border: 1px solid #d7ddeb;
+    border-radius: 11px;
+    font: 400 16px Inter, sans-serif;
+    color: var(--ink);
+}
+.login input:focus { outline: 3px solid #ede7ff; border-color: #8252ed; background: white; }
+.login .primary {
+    margin-top: 6px;
+    min-height: 48px;
+    border-radius: 11px;
+    gap: 10px;
+    background: linear-gradient(110deg, #7a43e6, #6030c7);
+    color: white;
+    box-shadow: 0 5px 12px #6030c72b;
+}
+.login .primary:focus-visible { outline: 3px solid #352064; outline-offset: 3px; }
+@media (max-width: 410px) {
+    .login-brand { height: 118px; padding-top: 19px; background-size: auto, auto 75%, auto, auto; }
+}

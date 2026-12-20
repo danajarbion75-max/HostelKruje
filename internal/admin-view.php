@@ -87,18 +87,38 @@ function actionLink(string $action, string $status, int $page, int $id): void
     <title>Paneli · Hostel Krujë</title>
     <link rel="icon" href="/assets/key.svg" type="image/svg+xml">
     <link rel="stylesheet" href="/assets/admin/dashboard.css?v=4">
+    <?php if (!$isAdmin): ?><link rel="stylesheet" href="/assets/admin/login.css?v=1"><?php endif ?>
     <script src="/assets/admin/dashboard.js?v=2" defer></script>
 </head>
 <body>
 <?php if (!$isAdmin): ?>
     <main class="login">
+        <div class="login-brand">
+            <svg viewBox="0 0 90 43" aria-hidden="true">
+                <path fill="currentColor" d="M31 25V2h6v5h5V2h6v5h5V2h6v23L45 13z"/>
+                <path stroke="currentColor" stroke-width="3.5" fill="none" d="M2 40l18-15 8 7m-7 7 24-23 24 23m-7-7 8-7 18 15"/>
+            </svg>
+            Hostel Krujë
+        </div>
         <h1>Hyr në panel</h1>
         <?php if ($error): ?><p class="notice warning" role="alert"><?= esc($error) ?></p><?php endif ?>
         <form method="post" action="/admin/">
             <input type="hidden" name="csrf" value="<?= esc($csrf) ?>">
-            <label>Emri i përdoruesit <input name="username" autocomplete="username" required maxlength="120"></label>
-            <label>Fjalëkalimi <input name="password" type="password" autocomplete="current-password" required maxlength="1024"></label>
-            <button class="button primary" type="submit" name="action" value="login">Hyr</button>
+            <label>Emri i përdoruesit
+                <span class="field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="8" r="4"/><path d="M4 21v-1a7 6 0 0 1 7-6h2a7 6 0 0 1 7 6v1"/></svg>
+                    <input name="username" autocomplete="username" autocapitalize="none" required maxlength="120">
+                </span>
+            </label>
+            <label>Fjalëkalimi
+                <span class="field">
+                    <svg viewBox="0 0 24 24" aria-hidden="true"><rect x="4" y="10" width="16" height="12" rx="3"/><path d="M7 10V7a5 5 0 0 1 10 0v3m-5 5v2"/></svg>
+                    <input name="password" type="password" autocomplete="current-password" required maxlength="1024">
+                </span>
+            </label>
+            <button class="button primary" type="submit" name="action" value="login">
+                Hyr <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12h16m-6-6 6 6-6 6"/></svg>
+            </button>
         </form>
     </main>
     <?php else: ?>
