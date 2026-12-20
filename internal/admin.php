@@ -8,7 +8,7 @@ require_once __DIR__ . '/operations.php';
 require_once __DIR__ . '/reports.php';
 
 const SECTIONS = ['dashboard'=>'Dashboard','bookings'=>'Rezervimet','calendar'=>'Kalendari','cash'=>'Financat','stats'=>'Statistikat'];
-const BOOKING_STATUSES = ['pending' => 'Në pritje', 'accepted' => 'Pranuar', 'rejected' => 'Refuzuar', 'cancelled'=>'Anuluar','present'=>'Në hostel','completed'=>'Përfunduar'];
+const BOOKING_STATUSES = ['pending' => 'Në pritje', 'accepted' => 'Pranuar', 'rejected' => 'Refuzuar', 'cancelled'=>'Anuluar','present'=>'Në qëndrim','completed'=>'Përfunduar'];
 const ROOM_LABELS = ['dorm-men' => 'Dorm meshkuj', 'dorm-women' => 'Dorm femra', 'private' => 'Dhomë private'];
 const EMAIL_STATUSES = [
     'none' => 'Në pritje të vendimit',
@@ -19,6 +19,7 @@ const EMAIL_STATUSES = [
     'uncertain' => 'Kërkon verifikim në Brevo',
 ];
 const ACTION_LABELS = [
+    'delete'=>'Fshi rezervimin',
     'edit'=>'Ndrysho', 'arrive'=>'Regjistro mbërritjen', 'depart'=>'Regjistro largimin',
     'pay'=>'Shto pagesë', 'full'=>'Paguaj të gjithë shumën e mbetur', 'cancel'=>'Anulo rezervimin',
     'accept' => 'Prano', 'reject' => 'Refuzo', 'send' => 'Dërgo emailin',
@@ -74,8 +75,8 @@ function adminBooking(PDO $db, int $id): array
 
 function bookingActions(array $booking): array
 {
-    if ($booking['status'] === 'cancelled') return [];
-    if ($booking['status'] === 'pending') return ['accept','reject','edit','cancel'];
+    if ($booking['status'] === 'cancelled') return ['delete'];
+    if ($booking['status'] === 'pending') return ['accept','reject','edit','cancel','delete'];
     $actions = [];
     if ($booking['status'] === 'accepted') {
         if (!$booking['arrived_at']) {
@@ -95,7 +96,7 @@ function bookingActions(array $booking): array
         'sending' => strtotime($booking['email_attempted_at'] . ' UTC') <= time() - 120
             ? ['verified-retry', 'verified-submitted'] : [],
         default => [],
-    });
+    }, ['delete']);
 }
 
 function runAdmin(?callable $transport = null): void
@@ -179,6 +180,23 @@ function runAdmin(?callable $transport = null): void
             endAdminSession();
             adminRedirect();
         }
+        if ($post && $action === 'delete') {
+            $id = positiveId($_POST['id'] ?? null);
+            if (!$id || (string)$id !== adminString($_POST,'id')) adminError(400,'Numri i rezervimit nuk është i vlefshëm.');
+            $proof = deletionProof($csrf,$id,adminString($_POST,'revision'));
+            if (!hash_equals($proof,adminString($_POST,'confirmation'))) {
+                adminError(403,'Hap rezervimin dhe konfirmo fshirjen.');
+            }
+            try {
+                changeBooking(db(),$id,'delete');
+            } catch (DomainException $e) {
+                adminError(409,$e->getMessage());
+            }
+            $_SESSION['deleted'] = true;
+            adminRedirect('/admin/?view=bookings');
+        }
+        $deleted = !empty($_SESSION['deleted']);
+        unset($_SESSION['deleted']);
         session_write_close();
         $db = db();
         if ($post) {

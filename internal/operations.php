@@ -128,6 +128,11 @@ function recordCash(PDO $db, ?array $b, bool $full=false): void
     }
 }
 
+function deletionProof(string $csrf, int $id, string $revision): string
+{
+    return hash_hmac('sha256',"delete:$id:$revision:$csrf",config()['app_secret']);
+}
+
 function changeBooking(PDO $db, int $id, string $action): void
 {
     // Serialize capacity checks across different reservations before taking a snapshot.
@@ -142,6 +147,20 @@ function changeBooking(PDO $db, int $id, string $action): void
             throw new DomainException('Rezervimi ka ndryshuar ose veprimi nuk lejohet. Rifresko të dhënat.');
         }
         switch ($action) {
+            case 'delete':
+                // The row is locked. Do not remove it during a Brevo submission.
+                $mailLock = 'hostelkruje-mail:' . substr(hash('sha256',config()['dsn']),0,20) . ':' . $id;
+                if (queryAdmin($db,'SELECT IS_USED_LOCK(?)',[$mailLock])->fetchColumn()) {
+                    throw new DomainException('Emaili po dërgohet. Provo fshirjen përsëri pas pak.');
+                }
+                $room = $b['private_room'] ?: $b['room_type'];
+                queryAdmin($db,'UPDATE cash_entries SET archived_reference=?,archived_room=?,booking_id=NULL
+                    WHERE booking_id=?',[$b['reference'],$room,$id]);
+                if (queryAdmin($db,'DELETE FROM bookings WHERE id=?',[$id])->rowCount() !== 1) {
+                    throw new DomainException('Rezervimi nuk u fshi. Rifresko faqen.');
+                }
+                $db->commit();
+                return;
             case 'accept':
             case 'reject':
                 $room = $action==='accept' ? availableRoom($db,$b,(int)$b['private_room']) : null;
