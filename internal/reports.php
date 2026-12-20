@@ -66,22 +66,22 @@ function bounds(DateTimeImmutable $date, string $period): array
 function registerTotals(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): array
 {
     $result = [0,0];
-    $rows = queryAdmin($db,'SELECT (booking_id IS NULL AND archived_reference IS NULL) AS expense,SUM(cents) AS total FROM cash_entries
-        WHERE business_day>=? AND business_day<? GROUP BY (booking_id IS NULL AND archived_reference IS NULL)',[$start->format('Y-m-d'),$end->format('Y-m-d')]);
+    $rows = queryAdmin($db,'SELECT (booking_id IS NULL) AS expense,SUM(cents) AS total FROM cash_entries
+        WHERE archived_reference IS NULL AND business_day>=? AND business_day<? GROUP BY (booking_id IS NULL)',[$start->format('Y-m-d'),$end->format('Y-m-d')]);
     foreach ($rows as $r) $result[$r['expense']] = (int)$r['total'];
     return $result;
 }
 
-// Group actual receipts by business date, even when the operational stay is gone.
+// Only receipts linked to a retained booking contribute to room revenue.
 function roomReceipts(PDO $db, DateTimeImmutable $start, DateTimeImmutable $end): array
 {
-    $rows = queryAdmin($db,'SELECT c.archived_room,b.private_room,b.room_type,SUM(c.cents) AS amount
-        FROM cash_entries c LEFT JOIN bookings b ON b.id=c.booking_id
-        WHERE c.business_day>=? AND c.business_day<? AND (c.booking_id IS NOT NULL OR c.archived_reference IS NOT NULL)
-        GROUP BY c.archived_room,b.private_room,b.room_type',[$start->format('Y-m-d'),$end->format('Y-m-d')]);
+    $rows = queryAdmin($db,'SELECT b.private_room,b.room_type,SUM(c.cents) AS amount
+        FROM cash_entries c JOIN bookings b ON b.id=c.booking_id
+        WHERE c.business_day>=? AND c.business_day<?
+        GROUP BY b.private_room,b.room_type',[$start->format('Y-m-d'),$end->format('Y-m-d')]);
     $totals = [];
     foreach ($rows as $row) {
-        $key = $row['archived_room'] ?? $row['private_room'] ?? $row['room_type'];
+        $key = $row['private_room'] ?? $row['room_type'];
         $totals[$key] = ($totals[$key] ?? 0) + (int)$row['amount'];
     }
     return $totals;
@@ -132,8 +132,8 @@ function chartData(PDO $db, DateTimeImmutable $date, string $period): array
     for ($d=$start; $d<$end; $d=$d->modify('+1 '.$step)) {
         $chart[substr($d->format('Y-m-d'),0,$size)] = [0,0,$size===10?$d->format('d.m'):MONTHS[$d->format('n')]];
     }
-    $rows = queryAdmin($db,"SELECT LEFT(business_day,$size) AS bucket,(booking_id IS NULL AND archived_reference IS NULL) AS expense,SUM(cents) AS total
-        FROM cash_entries WHERE business_day>=? AND business_day<? GROUP BY LEFT(business_day,$size),(booking_id IS NULL AND archived_reference IS NULL)",
+    $rows = queryAdmin($db,"SELECT LEFT(business_day,$size) AS bucket,(booking_id IS NULL) AS expense,SUM(cents) AS total
+        FROM cash_entries WHERE archived_reference IS NULL AND business_day>=? AND business_day<? GROUP BY LEFT(business_day,$size),(booking_id IS NULL)",
         [$start->format('Y-m-d'),$end->format('Y-m-d')]);
     foreach ($rows as $r) $chart[$r['bucket']][$r['expense']] = (int)$r['total'];
     return $chart;

@@ -219,7 +219,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
             <?php if ($confirm==='delete'): ?>
             <p>Jeni të sigurt që dëshironi ta fshini përgjithmonë këtë rezervim? Ky veprim nuk mund të zhbëhet.</p>
             <?php if ($detail['paid']): ?>
-            <p class="notice warning">Pagesat prej <?= money($detail['paid']) ?> do të ruhen në arkë. Fshirja nuk kryen dhe nuk regjistron rimbursim.</p>
+            <p class="notice warning">Të gjitha pagesat e këtij rezervimi (<?= money($detail['paid']) ?>) do të fshihen përgjithmonë nga arka dhe raportet. Ky veprim nuk i kthen para klientit.</p>
             <?php endif ?>
             <?php elseif (in_array($confirm, ['accept', 'reject'], true)): ?>
             <p>Vendimi do të ruhet dhe klientit do t’i dërgohet një email.</p>
@@ -259,7 +259,7 @@ function actionLink(string $action, string $status, int $page, int $id): void
                 <div class="dialog-buttons">
                     <a class="button" href="<?= esc($return) ?>">Anulo</a>
                     <button class="button <?= esc($confirm) ?>" type="submit" name="action" value="<?= esc($confirm) ?>">
-                        <?= $confirm==='delete'?icon('trash'):'' ?><?= $confirm==='edit'?'Ruaj ndryshimet':esc(ACTION_LABELS[$confirm]) ?>
+                        <?= $confirm==='delete'?icon('trash'):'' ?><?= match ($confirm) { 'edit'=>'Ruaj ndryshimet', 'delete'=>$detail['paid']?'Fshi rezervimin dhe pagesat':'Fshi rezervimin', default=>esc(ACTION_LABELS[$confirm]) } ?>
                     </button>
                 </div>
             </form>

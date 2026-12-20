@@ -1,6 +1,6 @@
 <?php if ($view==='cash'):
 $entries = queryAdmin($db,'SELECT c.*,b.reference FROM cash_entries c LEFT JOIN bookings b ON b.id=c.booking_id
-    WHERE business_day=? ORDER BY c.id DESC',[$day])->fetchAll();
+    WHERE c.archived_reference IS NULL AND business_day=? ORDER BY c.id DESC',[$day])->fetchAll();
 [$income,$expense] = registerTotals($db,...bounds($date,'day'));
 ?>
 <section class="panel">
@@ -18,9 +18,8 @@ $entries = queryAdmin($db,'SELECT c.*,b.reference FROM cash_entries c LEFT JOIN 
     <?php foreach ($entries as $e): ?>
     <div class="line"><span><?= substr(bookingLocalTime($e['recorded_at']),-5) ?></span>
         <?php if ($e['booking_id']): ?><a href="?view=bookings&amp;id=<?= $e['booking_id'] ?>"><?= esc($e['reference']) ?></a>
-        <?php elseif ($e['archived_reference'] !== null): ?><span><?= esc($e['archived_reference']) ?> · Rezervim i fshirë</span>
         <?php else: ?><span><?= esc($e['description']) ?></span><?php endif ?>
-        <b><?= ($e['booking_id'] || $e['archived_reference'] !== null)?'+':'−' ?><?= money($e['cents']) ?></b></div>
+        <b><?= $e['booking_id']?'+':'−' ?><?= money($e['cents']) ?></b></div>
     <?php endforeach ?>
 </section>
 <section class="panel">
